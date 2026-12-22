@@ -2000,12 +2000,22 @@ paths:
         schema:
           type: integer
         description: 所属设计计划 ID
+      - in: query
+        name: sampled
+        schema:
+          type: boolean
+        description: 仅查最新工单未整轮退回的设计稿，需要打样查看权限。与待选和待打版互斥。
       - name: search
         required: false
         in: query
         description: 搜索关键词。
         schema:
           type: string
+      - in: query
+        name: selectable
+        schema:
+          type: boolean
+        description: 仅查当前可选稿的版本，需要设计稿修改权限，不能与 awaiting_sampling=true 同用
       - in: query
         name: without_plan
         schema:
@@ -2387,6 +2397,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/DesignBriefCapabilities'
           description: ''
+  /api/v1/design-briefs/selection/:
+    post:
+      operationId: design_briefs_selection_create
+      tags:
+      - design-briefs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DesignSelectionWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DesignSelectionWrite'
+        required: true
+      security:
+      - employeeBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DesignSelectionResult'
+          description: ''
+        '400':
+          description: 请求校验未通过
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /api/v1/design-plans/:
     get:
       operationId: design_plans_list
@@ -13135,6 +13174,7 @@ paths:
   /api/v1/sample-rounds/{id}/assignment-options/:
     get:
       operationId: sample_rounds_assignment_options_retrieve
+      description: 传入本轮 step_id 时排除该工序指定的审核人。
       parameters:
       - in: path
         name: id
@@ -13142,6 +13182,11 @@ paths:
           type: integer
         description: 标识此 打样记录 的 唯一整数值。
         required: true
+      - in: query
+        name: step_id
+        schema:
+          type: integer
+          minimum: 1
       tags:
       - sample-rounds
       security:
@@ -13152,6 +13197,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssignmentOptions'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
           description: ''
         '403':
           content:
@@ -19703,6 +19754,14 @@ components:
           type: string
           title: 尺码
           maxLength: 160
+        yarn_id:
+          type: integer
+          minimum: 1
+          title: 纱线物料 ID
+        yarn_count_id:
+          type: integer
+          minimum: 1
+          title: 纱支字典 ID
         fabric:
           type: string
           title: 面料与纱支
@@ -19719,6 +19778,10 @@ components:
           type: string
           title: 备注
           maxLength: 1000
+        season:
+          type: string
+          title: 季节
+          maxLength: 80
         category:
           type: string
           title: 品类
@@ -19744,6 +19807,100 @@ components:
           type: string
           title: 注意事项
           maxLength: 500
+    DesignBasicInformationRead:
+      type: object
+      properties:
+        team:
+          type: string
+          title: 设计组
+          maxLength: 160
+        designer:
+          type: string
+          title: 设计师
+          maxLength: 160
+        assistant:
+          type: string
+          title: 设计助理
+          maxLength: 160
+        wave:
+          type: string
+          title: 波段
+          maxLength: 160
+        style_number:
+          type: string
+          title: 款号
+          maxLength: 160
+        needle:
+          type: string
+          title: 针型
+          maxLength: 160
+        colors:
+          type: string
+          title: 颜色
+          maxLength: 160
+        sizes:
+          type: string
+          title: 尺码
+          maxLength: 160
+        yarn_id:
+          type: integer
+          minimum: 1
+          title: 纱线物料 ID
+        yarn_count_id:
+          type: integer
+          minimum: 1
+          title: 纱支字典 ID
+        fabric:
+          type: string
+          title: 面料与纱支
+          maxLength: 1000
+        process_requirements:
+          type: string
+          title: 工序要求
+          maxLength: 1000
+        swatch:
+          type: string
+          title: 试小片记录
+          maxLength: 1000
+        notes:
+          type: string
+          title: 备注
+          maxLength: 1000
+        season:
+          type: string
+          title: 季节
+          maxLength: 80
+        category:
+          type: string
+          title: 品类
+          maxLength: 80
+        composition:
+          type: string
+          title: 成分
+          maxLength: 160
+        year:
+          type: integer
+          maximum: 2100
+          minimum: 1900
+          title: 商品年份
+        piece_weight_grams:
+          type: string
+          format: decimal
+          title: 单件克重（克）
+        wash_process:
+          type: string
+          title: 洗水工艺
+          maxLength: 500
+        precautions:
+          type: string
+          title: 注意事项
+          maxLength: 500
+        yarn_label:
+          type: string
+          title: 纱线档案快照
+        yarn_count_label:
+          type: string
+          title: 纱支快照
     DesignBriefCapabilities:
       type: object
       properties:
@@ -19864,6 +20021,16 @@ components:
           - $ref: '#/components/schemas/CurrentSampleStep'
           nullable: true
           readOnly: true
+        latest_round_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        seal_status:
+          nullable: true
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/SealStatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
         can_revise:
           type: boolean
           readOnly: true
@@ -19902,7 +20069,7 @@ components:
           nullable: true
         basic_information:
           allOf:
-          - $ref: '#/components/schemas/DesignBasicInformation'
+          - $ref: '#/components/schemas/DesignBasicInformationRead'
           readOnly: true
           nullable: true
         design_style_code:
@@ -19951,10 +20118,12 @@ components:
       - development_status
       - has_image
       - id
+      - latest_round_id
       - pending_sample_submission_id
       - plan_id
       - reference_url
       - revision
+      - seal_status
       - size_information
       - styling_suggestion
       - supplement
@@ -20286,7 +20455,7 @@ components:
           nullable: true
         basic_information:
           allOf:
-          - $ref: '#/components/schemas/DesignBasicInformation'
+          - $ref: '#/components/schemas/DesignBasicInformationRead'
           readOnly: true
           nullable: true
       required:
@@ -20368,6 +20537,29 @@ components:
           minimum: 1
       required:
       - expected_revision
+      - request_key
+    DesignSelectionResult:
+      type: object
+      properties:
+        count:
+          type: integer
+      required:
+      - count
+    DesignSelectionWrite:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        cancel:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectionItem'
+      required:
+      - cancel
+      - items
       - request_key
     DesignSizeInformation:
       type: object
@@ -31362,6 +31554,9 @@ components:
     QuoteDetails:
       type: object
       properties:
+        customer_name:
+          type: string
+          maxLength: 100
         selection:
           $ref: '#/components/schemas/QuoteSelection'
         yarn_weight:
@@ -34320,8 +34515,12 @@ components:
           type: string
         notes:
           type: string
+        can_claim:
+          type: boolean
+          description: 当前员工可领取此未派工的当前工序。
         can_complete:
           type: boolean
+          description: 当前员工已负责此工序，可完成或提交审核。
         can_assign:
           type: boolean
         assignment_id:
@@ -34353,6 +34552,7 @@ components:
       - assignments
       - attempts
       - can_assign
+      - can_claim
       - can_complete
       - can_decide
       - completed_at
@@ -34702,6 +34902,9 @@ components:
     SavedQuoteDetails:
       type: object
       properties:
+        customer_name:
+          type: string
+          maxLength: 100
         selection:
           $ref: '#/components/schemas/QuoteSelection'
         yarn_weight:
@@ -34906,6 +35109,21 @@ components:
       description: |-
         * `seamed` - 有缝
         * `seamless` - 无缝
+    SelectionItem:
+      type: object
+      properties:
+        design_id:
+          type: integer
+          minimum: 1
+        expected_revision:
+          type: integer
+          minimum: 1
+        submission_id:
+          type: integer
+          minimum: 1
+      required:
+      - design_id
+      - expected_revision
     ServiceEntry:
       type: object
       properties:
@@ -36809,7 +37027,7 @@ components:
           type: integer
           readOnly: true
         basic_information:
-          $ref: '#/components/schemas/DesignBasicInformation'
+          $ref: '#/components/schemas/DesignBasicInformationRead'
         size_information:
           allOf:
           - $ref: '#/components/schemas/DesignSizeInformation'

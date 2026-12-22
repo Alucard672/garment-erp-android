@@ -97,6 +97,7 @@ abstract final class ApiPath {
       '/api/v1/design-briefs/$id/supplement/';
   static const designBriefsCapabilitiesRetrieve =
       '/api/v1/design-briefs/capabilities/';
+  static const designBriefsSelectionCreate = '/api/v1/design-briefs/selection/';
   static const designPlansList = '/api/v1/design-plans/';
   static const designPlansCreate = '/api/v1/design-plans/';
   static String designPlansRetrieve(int id) => '/api/v1/design-plans/$id/';
