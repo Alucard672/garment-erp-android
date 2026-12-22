@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'sales_theme.dart';
+import 'package:tdesign_flutter/tdesign_flutter.dart' as td;
+import 'tablet_dialog.dart';
+
 import 'tablet_filter_panel.dart';
 
 class LineNoteButton extends StatelessWidget {
@@ -18,7 +22,7 @@ class LineNoteButton extends StatelessWidget {
     var value = notes;
     final result = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => TabletDialog(
         title: const Text('明细备注'),
         content: SizedBox(
           width: 380,
@@ -33,7 +37,11 @@ class LineNoteButton extends StatelessWidget {
           ),
         ),
         actions: [
-          TextButton(
+          td.TButton(
+            style: tabletButtonStyle,
+            variant: td.TButtonVariant.text,
+            colorPreset: td.TButtonColorPreset.primary,
+            size: td.TButtonSize.small,
             onPressed: () => Navigator.pop(context),
             child: Text(onChanged == null ? '关闭' : '取消'),
           ),

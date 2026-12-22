@@ -28,12 +28,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('发现新版 0.1.2'), findsOneWidget);
+    expect(find.text('发现新版 v0.1.2'), findsOneWidget);
     await tester.tap(find.text('查看更新'));
     expect(opened, 1);
     await tester.tap(find.byTooltip('稍后更新'));
     await tester.pumpAndSettle();
-    expect(find.text('发现新版 0.1.2'), findsNothing);
+    expect(find.text('发现新版 v0.1.2'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -49,10 +49,10 @@ void main() {
       calls.add(call.method);
       switch (call.method) {
         case 'version':
-          return {'name': '0.1.0', 'code': 1};
+          return {'name': '0.2.0', 'code': 118};
         case 'check':
           expect(call.arguments, {'url': url});
-          return {'name': '0.1.1', 'code': 2, 'bytes': 12 * 1048576};
+          return {'name': '0.2.1', 'code': 119, 'bytes': 12 * 1048576};
         case 'download':
           return null;
         case 'install':
@@ -73,9 +73,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('当前版本 0.1.0（1）'), findsOneWidget);
+    expect(find.text('当前版本 v0.2.0'), findsOneWidget);
     await tester.tap(find.text('检查更新'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('发现新版 v0.2.1'), findsOneWidget);
+    expect(find.textContaining('+119'), findsNothing);
     await tester.tap(find.text('下载并安装'));
     await tester.pumpAndSettle();
     expect(find.textContaining('允许此来源'), findsOneWidget);

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:tdesign_flutter/tdesign_flutter.dart' as td;
 import 'package:flutter/services.dart';
 
 import 'app_update_panel.dart';
@@ -89,8 +90,17 @@ class _AppUpdateNoticeState extends State<AppUpdateNotice> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Row(
           children: [
-            Expanded(child: Text('发现新版 ${available['name']}')),
-            TextButton(onPressed: widget.onOpen, child: const Text('查看更新')),
+            Expanded(
+              child: Text('发现新版 ${AppUpdateSource.versionLabel(available)}'),
+            ),
+            td.TButton(
+              style: tabletButtonStyle,
+              variant: td.TButtonVariant.text,
+              colorPreset: td.TButtonColorPreset.primary,
+              size: td.TButtonSize.small,
+              onPressed: widget.onOpen,
+              child: const Text('查看更新'),
+            ),
             IconButton(
               tooltip: '稍后更新',
               onPressed: () =>

@@ -153,7 +153,11 @@
 
 ## Android 界面开发约定
 
+横屏 UI 的项目基线、组件目录和验收场景见[平板设计系统](docs/ui/DESIGN_SYSTEM.md)。评审公共组件改动时核对调用页面、命中区域与既有业务交互。
+
 新增或调整平板页面前阅读 [Android 横屏 ERP 界面规范](docs/tablet-ui.md)。复用共享筛选面板、字段、日期与表格组件，按文档中的横屏尺寸和状态检查布局与交互。库存管理是第一张参考页面。
+
+平板设计变量、组件和真机验收见[设计系统](docs/ui/DESIGN_SYSTEM.md)。调整共享控件时同步更新[展示中心](lib/design_system/gallery)的交互示例。
 
 ## Agent skills
 
