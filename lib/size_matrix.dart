@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:tdesign_flutter/tdesign_flutter.dart' as td;
+import 'tablet_dialog.dart';
 import 'package:flutter/services.dart';
 
 import 'generated/api_schema.dart';
@@ -14,6 +18,9 @@ class SizeMatrix extends StatelessWidget {
     this.lineNotes = const {},
     this.onNoteChanged,
     this.editable = true,
+    this.showLineNotes = true,
+    this.compact = false,
+    this.fillWidth,
   });
 
   final StyleDetail style;
@@ -22,6 +29,9 @@ class SizeMatrix extends StatelessWidget {
   final Map<int, String> lineNotes;
   final void Function(int, String)? onNoteChanged;
   final bool editable;
+  final bool showLineNotes;
+  final bool compact;
+  final bool? fillWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -37,20 +47,23 @@ class SizeMatrix extends StatelessWidget {
       );
     }
 
+    final scaledSize = MediaQuery.textScalerOf(
+      context,
+    ).scale(TabletUi.tableText);
+    final rowHeight = math.max(TabletUi.rowHeight, scaledSize * 2.5);
     final table = DataTable(
       headingRowColor: const WidgetStatePropertyAll(salesTableHeader),
-      headingTextStyle: const TextStyle(
-        color: salesMuted,
-        fontWeight: FontWeight.w700,
-        fontSize: 12,
+      headingTextStyle: salesTableHeadingStyle,
+      headingRowHeight: math.max(
+        compact ? 24.0 : 28.0,
+        scaledSize * 1.5 + (compact ? 6 : 8),
       ),
-      headingRowHeight: 27,
-      dataRowMinHeight: 44,
-      dataRowMaxHeight: 46,
-      horizontalMargin: 9,
-      columnSpacing: 8,
+      dataRowMinHeight: rowHeight,
+      dataRowMaxHeight: rowHeight + 4,
+      horizontalMargin: compact ? 6 : 9,
+      columnSpacing: compact ? 6 : 8,
       columns: [
-        const DataColumn(label: Text('颜色 / 尺码')),
+        DataColumn(label: Text(compact ? '颜色' : '颜色 / 尺码')),
         for (final size in sizes)
           DataColumn(
             label: Text(size),
@@ -60,7 +73,7 @@ class SizeMatrix extends StatelessWidget {
           label: Text('小计'),
           headingRowAlignment: MainAxisAlignment.center,
         ),
-        const DataColumn(label: Text('明细备注')),
+        if (showLineNotes) const DataColumn(label: Text('明细备注')),
       ],
       rows: [
         for (final (index, row) in colors.entries.indexed)
@@ -89,13 +102,17 @@ class SizeMatrix extends StatelessWidget {
                 Center(
                   child: Text(
                     '${row.value.values.fold(0, (sum, sku) => sum + (quantities[sku.id] ?? 0))}',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),
-              DataCell(
-                _noteAction(context, row.key, row.value.values.toList()),
-              ),
+              if (showLineNotes)
+                DataCell(
+                  _noteAction(context, row.key, row.value.values.toList()),
+                ),
             ],
           ),
       ],
@@ -103,10 +120,12 @@ class SizeMatrix extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minWidth: constraints.maxWidth),
-          child: table,
-        ),
+        child: (fillWidth ?? !compact)
+            ? ConstrainedBox(
+                constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                child: table,
+              )
+            : table,
       ),
     );
   }
@@ -118,14 +137,11 @@ class SizeMatrix extends StatelessWidget {
     final edit = editable ? onNoteChanged : null;
     return Tooltip(
       message: '$color 明细备注',
-      child: TextButton(
-        style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 5),
-          minimumSize: const Size(56, 44),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          foregroundColor: salesPrimary,
-          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-        ),
+      child: td.TButton(
+        variant: td.TButtonVariant.text,
+        colorPreset: td.TButtonColorPreset.primary,
+        size: td.TButtonSize.small,
+        style: tabletButtonStyle,
         onPressed: edit == null && !hasNotes
             ? null
             : () async {
@@ -178,7 +194,7 @@ class _ColorNotesDialogState extends State<_ColorNotesDialog> {
   String _noteFor(int id) => _changes[id] ?? widget.notes[id] ?? '';
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => TabletDialog(
     title: Text('${widget.color} · 明细备注'),
     content: SizedBox(
       width: 380,
@@ -217,7 +233,11 @@ class _ColorNotesDialogState extends State<_ColorNotesDialog> {
       ),
     ),
     actions: [
-      TextButton(
+      td.TButton(
+        style: tabletButtonStyle,
+        variant: td.TButtonVariant.text,
+        colorPreset: td.TButtonColorPreset.primary,
+        size: td.TButtonSize.small,
         onPressed: () => Navigator.pop(context),
         child: Text(widget.editable ? '取消' : '关闭'),
       ),
@@ -247,7 +267,10 @@ class _QuantityInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 50,
+    width: math.max(
+      50.0,
+      MediaQuery.textScalerOf(context).scale(TabletUi.body) * 5 + 8,
+    ),
     child: Semantics(
       label: label,
       child: TextFormField(
@@ -257,15 +280,23 @@ class _QuantityInput extends StatelessWidget {
           hintText: '0',
           counterText: '',
           filled: true,
-          fillColor: quantity > 0 ? salesTint : salesPaper,
+          fillColor: !enabled
+              ? salesTableHeader
+              : quantity > 0
+              ? salesTint
+              : salesPaper,
           isDense: true,
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(minHeight: TabletUi.fieldHeight),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 4,
-            vertical: 7,
+            vertical: 4,
           ),
         ),
-        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+        style: TextStyle(
+          fontWeight: quantity > 0 ? FontWeight.w600 : FontWeight.w400,
+          fontSize: TabletUi.body,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
         textAlign: TextAlign.center,
         maxLength: 8,
         keyboardType: TextInputType.number,

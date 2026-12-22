@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:tdesign_flutter/tdesign_flutter.dart' as td;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:garment_erp_android/api.dart';
 import 'package:garment_erp_android/customer_receipts.dart';
@@ -85,8 +86,25 @@ void main() {
     );
     await tester.tap(find.text('核销'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.text('SH-10'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('继续编辑'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, '核销（元）'), findsOneWidget);
+    await tester.tap(find.byType(td.TCheckbox).first);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, '核销（元）'), findsNothing);
+    await tester.tap(find.text('SH-10'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.widgetWithText(TextField, '实收（元）'))
+          .controller!
+          .text,
+      '50.00',
+    );
     await tester.enterText(find.widgetWithText(TextField, '实收（元）'), '15');
     await tester.enterText(find.widgetWithText(TextFormField, '核销（元）'), '14');
     await tester.tap(find.text('收款方式'));

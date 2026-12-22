@@ -7,6 +7,11 @@ import 'tablet_filter_panel.dart';
 
 abstract final class AppUpdateSource {
   static const channel = MethodChannel('garment_erp/app_updates');
+  static String versionLabel(Map<String, dynamic> version) {
+    final name = version['name'];
+    return name is String && name.isNotEmpty ? 'v$name' : '未知版本';
+  }
+
   static const _configured = String.fromEnvironment('ERP_UPDATE_URL');
   static final url = _configured.isNotEmpty
       ? _configured
@@ -140,13 +145,13 @@ class _AppUpdatePanelState extends State<AppUpdatePanel> {
           Text(
             installed == null
                 ? '应用更新'
-                : '当前版本 ${installed['name']}（${installed['code']}）',
+                : '当前版本 ${AppUpdateSource.versionLabel(installed)}',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 10),
           if (available != null) ...[
             Text(
-              '发现新版 ${available['name']}（${available['code']}）'
+              '发现新版 ${AppUpdateSource.versionLabel(available)}'
               ' · ${((available['bytes'] as int) / 1048576).toStringAsFixed(1)} MB',
             ),
             const SizedBox(height: 10),
@@ -157,6 +162,7 @@ class _AppUpdatePanelState extends State<AppUpdatePanel> {
             children: [
               TabletAction(
                 '检查更新',
+                primary: available == null,
                 onPressed: _busy || _url.isEmpty ? null : _check,
               ),
               if (available != null)
@@ -173,9 +179,12 @@ class _AppUpdatePanelState extends State<AppUpdatePanel> {
           ],
           if (_status != null || _url.isEmpty) ...[
             const SizedBox(height: 8),
-            Text(
-              _status ?? '当前构建未配置 HTTPS 更新地址。',
-              style: const TextStyle(color: salesMuted),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _status ?? '当前构建未配置 HTTPS 更新地址。',
+                style: const TextStyle(color: salesMuted),
+              ),
             ),
           ],
         ],

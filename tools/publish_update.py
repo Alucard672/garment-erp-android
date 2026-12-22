@@ -15,6 +15,37 @@ from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
 
 
+def version_parts(name):
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:[.-][a-zA-Z0-9.-]+)?", name)
+    if not match:
+        raise ValueError(f"Expected a three-part Android version, got {name!r}.")
+    return tuple(map(int, match.groups()))
+
+
+def prepare_next_version(pubspec, manifest):
+    """Advance the local default only after the remote manifest was switched."""
+    major, minor, patch = version_parts(manifest["versionName"])
+    code = manifest["versionCode"]
+    content = pubspec.read_text()
+    current = re.search(r"^version: +([^+\s]+)\+(\d+)", content, re.MULTILINE)
+    if not current or code >= 2_100_000_000:
+        raise ValueError("Check pubspec.yaml and the Android build number limit.")
+    if version_parts(current[1]) > (major, minor, patch) or int(current[2]) > code:
+        raise ValueError("Local version is already ahead. Check it before publishing again.")
+    next_version = f"{major}.{minor}.{patch + 1}+{code + 1}"
+    with NamedTemporaryFile("w", dir=pubspec.parent, delete=False) as output:
+        output.write(content[:current.start(1)] + next_version + content[current.end():])
+    temporary = Path(output.name)
+    try:
+        temporary.chmod(pubspec.stat().st_mode)
+        if pubspec.read_text() != content:
+            raise ValueError("pubspec.yaml changed during publication.")
+        temporary.replace(pubspec)
+    finally:
+        temporary.unlink(missing_ok=True)
+    print(f"Next Android version: {next_version}")
+
+
 def validate(manifest, url):
     parts = urlsplit(url)
     if not (
@@ -22,6 +53,7 @@ def validate(manifest, url):
         and parts.path.endswith("/latest.json") and not (parts.query or parts.fragment)
     ):
         raise ValueError("Expected an HTTPS URL ending in /latest.json.")
+    version_parts(manifest["versionName"])
     code, size = manifest["versionCode"], manifest["bytes"]
     if not (type(code) is int and 1 <= code <= 2_100_000_000 and
             type(size) is int and 1 <= size <= 536_870_912 and
@@ -59,6 +91,8 @@ def receive(directory, manifest, url, stream):
                 raise ValueError("The published versionCode must increase.")
             if previous.get("signerSha256") not in (None, manifest["signerSha256"]):
                 raise ValueError("The APK signer differs from the published release.")
+            if previous.get("versionName") and version_parts(manifest["versionName"]) <= version_parts(previous["versionName"]):
+                raise ValueError("The published versionName must increase, including the patch number.")
         with NamedTemporaryFile(dir=directory, prefix=".upload-", delete=False) as output:
             temporary = Path(output.name)
             digest = hashlib.sha256()
@@ -119,6 +153,10 @@ def main():
         result = subprocess.run(["ssh", "-o", "BatchMode=yes", args.host, command], stdin=apk)
     if result.returncode:
         raise SystemExit(f"Android publication failed (SSH status {result.returncode}).")
+    try:
+        prepare_next_version(Path(__file__).resolve().parents[1] / "pubspec.yaml", manifest)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"Android was published. Update pubspec.yaml manually before the next build: {exc}") from None
 
 
 if __name__ == "__main__":

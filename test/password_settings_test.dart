@@ -27,6 +27,10 @@ void main() {
     );
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'old password');
+    await tester.tap(find.byTooltip('显示当前密码'));
+    await tester.pump();
+    expect(tester.widget<TextField>(fields.at(0)).obscureText, isFalse);
+    expect(tester.widget<TextField>(fields.at(1)).obscureText, isTrue);
     await tester.enterText(fields.at(1), 'new password');
     await tester.enterText(fields.at(2), 'other password');
     await tester.tap(find.byType(TabletAction));

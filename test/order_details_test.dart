@@ -5,25 +5,39 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:garment_erp_android/api.dart';
 import 'package:garment_erp_android/generated/api_schema.dart';
 import 'package:garment_erp_android/sales_shell.dart';
+import 'package:garment_erp_android/sales_amount.dart';
 import 'package:garment_erp_android/workspace_pages.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'support/legacy_document_client.dart';
 
 const _orderCode = 'SO-0123456789ABCD';
 
 void main() {
-  for (final section in [SalesSection.orders, SalesSection.orderLookup]) {
-    testWidgets('订单详情加载并放大款式图（${section.name}）', (tester) async {
+  test('订货单价只去末尾零，保留角分和小计精度', () {
+    expect(displayOrderUnitPrice('120.00'), '120');
+    expect(displayOrderUnitPrice('120.50'), '120.5');
+    expect(displayOrderUnitPrice('120.05'), '120.05');
+    expect(displayOrderUnitPrice('0.00'), '0');
+    expect(displayOrderUnitPrice('120'), '120');
+    expect(displayOrderUnitPrice('-10.00'), '-10');
+    expect(
+      formatSalesDocumentAmount([(unitPrice: '120.50', quantity: 2)]),
+      '241.00',
+    );
+  });
+
+  for (final scanned in [false, true]) {
+    testWidgets('订单详情加载并放大款式图（扫码 $scanned）', (tester) async {
       final requests = await _openOrder(
         tester,
-        section: section,
+        scanned: scanned,
         styleId: 17,
         clerk: '张三',
       );
 
       expect(find.text('A0001  毛衣'), findsOneWidget);
       final facts = find
-          .ancestor(of: find.text('整单备注'), matching: find.byType(Wrap))
+          .ancestor(of: find.text('整单备注').last, matching: find.byType(Wrap))
           .first;
       Finder fact(String text) =>
           find.descendant(of: facts, matching: find.text(text));
@@ -39,19 +53,20 @@ void main() {
       expect(clerk.dx, greaterThan(customer.dx));
       expect(dueDate.dx, greaterThan(clerk.dx));
       expect(
-        tester.getTopLeft(find.text('整单备注')).dy,
+        tester.getTopLeft(find.text('整单备注').last).dy,
         greaterThan(tester.getTopLeft(find.text('订货 / 已发')).dy),
       );
       expect(find.text('订货 5 · 待发 3'), findsOneWidget);
-      expect(find.text('¥22.00'), findsOneWidget);
+      expect(find.text('¥22'), findsOneWidget);
       expect(find.text('单独装箱'), findsOneWidget);
       expect(requests.map((uri) => uri.path), [
         '/api/v1/orders/',
+        '/api/v1/orders/3/',
         '/api/v1/styles/17/images/style_image/',
       ]);
       expect(requests.last.queryParameters['thumbnail'], 'true');
 
-      if (section == SalesSection.orders) {
+      if (!scanned) {
         await tester.binding.setSurfaceSize(const Size(480, 900));
         await tester.pump();
         expect(
@@ -75,27 +90,30 @@ void main() {
   }
 
   testWidgets('旧接口订单仍可查看颜色尺码明细', (tester) async {
-    final requests = await _openOrder(tester, section: SalesSection.orders);
+    final requests = await _openOrder(tester);
 
     expect(find.text('A0001  毛衣'), findsOneWidget);
     expect(find.text('红色'), findsOneWidget);
     expect(find.text('S'), findsOneWidget);
     expect(find.text('订货 5 · 待发 3'), findsOneWidget);
-    expect(find.text('¥22.00'), findsOneWidget);
+    expect(find.text('¥22'), findsOneWidget);
     expect(find.text('单独装箱'), findsOneWidget);
-    expect(requests.single.path, '/api/v1/orders/');
+    expect(requests.map((r) => r.path), [
+      '/api/v1/orders/',
+      '/api/v1/orders/3/',
+    ]);
   });
 }
 
 Future<List<Uri>> _openOrder(
   WidgetTester tester, {
-  required SalesSection section,
+  bool scanned = false,
   int? styleId,
   String? clerk,
 }) async {
   final requests = <Uri>[];
   final api = ErpApi(
-    client: MockClient((request) async {
+    client: legacyDocumentClient((request) async {
       requests.add(request.url);
       expect(request.headers['authorization'], 'Bearer test');
       if (request.url.path == '/api/v1/styles/17/images/style_image/') {
@@ -107,12 +125,14 @@ Future<List<Uri>> _openOrder(
           headers: {'content-type': 'image/png'},
         );
       }
-      expect(request.url.path, '/api/v1/orders/');
+      expect([
+        '/api/v1/orders/',
+        '/api/v1/orders/3/',
+      ], contains(request.url.path));
       return http.Response(
-        jsonEncode({
-          'count': 1,
-          'results': [
-            {
+        jsonEncode(
+          (() {
+            final item = {
               'id': 3,
               'code': _orderCode,
               'customer_name': '测试客户',
@@ -134,9 +154,15 @@ Future<List<Uri>> _openOrder(
                   'notes': '单独装箱',
                 },
               ],
-            },
-          ],
-        }),
+            };
+            return request.url.path.endsWith('/3/')
+                ? item
+                : {
+                    'count': 1,
+                    'results': [item],
+                  };
+          })(),
+        ),
         200,
         headers: {'content-type': 'application/json; charset=utf-8'},
       );
@@ -149,7 +175,7 @@ Future<List<Uri>> _openOrder(
     MaterialApp(
       home: Scaffold(
         body: WorkspacePages(
-          section: section,
+          section: SalesSection.orders,
           api: api,
           employee: const LoginResult(
             token: 'test',
@@ -158,13 +184,15 @@ Future<List<Uri>> _openOrder(
             expiresAt: '2026-12-01',
           ),
           onNewOrder: () {},
-          scannedCode: section == SalesSection.orderLookup ? _orderCode : '',
+          scannedCode: scanned ? _orderCode : '',
         ),
       ),
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('详情'));
+  await tester.tap(
+    find.descendant(of: find.byType(Table), matching: find.text(_orderCode)),
+  );
   await tester.pumpAndSettle();
   expect(find.text('订货单 $_orderCode'), findsOneWidget);
   return requests;

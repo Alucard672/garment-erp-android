@@ -1,1 +1,6 @@
 include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    # Workspace navigation alias. Analyze the canonical Dart files under lib/.
+    - design-system/**

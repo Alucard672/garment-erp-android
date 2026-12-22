@@ -1,20 +1,113 @@
+import 'tablet_access.dart';
+import 'sample_workbench.dart';
+import 'sales_amount.dart';
+import 'special_goods.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'basic_settings_table.dart';
+import 'document_share_image.dart';
 import 'app_update_panel.dart';
+import 'customer_archive_views.dart';
 import 'customer_receipts.dart';
+import 'customer_pricing.dart';
+import 'customer_price_directory.dart';
+import 'dispatch_basket.dart';
 import 'document_entry.dart';
+import 'document_list_columns.dart';
+import 'document_list_filters.dart';
+import 'document_actions.dart';
+import 'document_origin.dart';
+import 'employee_editor.dart';
 import 'generated/api_schema.dart';
 import 'goods_catalog.dart';
+import 'label_requirement.dart';
+import 'label_category_settings.dart';
 import 'order_fulfillment.dart';
+import 'order_batch_columns.dart';
+import 'order_deposit.dart';
+import 'order_deposit_refund.dart';
+import 'order_production_export.dart';
+import 'order_line_terms.dart' show orderMeasurementRequirements;
+import 'order_production_sheet.dart';
+import 'partner_accounts.dart';
 import 'password_settings.dart';
+import 'posted_notes.dart';
+import 'production_follow_up.dart';
 import 'record_pages.dart';
+import 'sales_home.dart';
+import 'sales_dashboard.dart';
 import 'sales_shell.dart';
+import 'search_picker.dart';
 import 'sales_theme.dart';
 import 'tablet_filter_panel.dart';
 import 'style_details.dart';
 import 'stock_list.dart';
+import 'supplier_payables.dart';
+import 'trade_partner_forms.dart';
+
+enum _Directory {
+  supplier('供应商', ApiPath.suppliersList),
+  customer('客户', ApiPath.customersList),
+  warehouse('仓库', ApiPath.warehousesList),
+  order('订货单', ApiPath.ordersList);
+
+  const _Directory(this.label, this.path);
+  final String label, path;
+
+  (String, String) decode(Map<String, dynamic> json) {
+    switch (this) {
+      case order:
+        final record = OrderRead.fromJson(json);
+        return (
+          record.code,
+          customerDocumentLabel(record.customerCode, record.customerName),
+        );
+      case supplier:
+        final record = SupplierRead.fromJson(json);
+        return (record.name, record.code);
+      case customer:
+        final record = Customer.fromJson(json);
+        return (record.name, record.code);
+      case warehouse:
+        final record = WarehouseRead.fromJson(json);
+        return (record.name, record.code);
+    }
+  }
+
+  Widget Function(ValueChanged<String>) shortcut(ErpApi api, String token) =>
+      (search) => Builder(
+        builder: (context) => TabletAction(
+          '选$label搜索',
+          icon: Icons.manage_search,
+          onPressed: () async {
+            final selected = await showDialog<(String, String)>(
+              context: context,
+              builder: (_) => SearchPicker<(String, String)>(
+                title: '选择$label',
+                hint: this == order ? '订单号、客户或款号' : '$label名称或编号',
+                label: (item) => item.$1,
+                code: (item) => item.$2,
+                load: (query, page) async {
+                  final result = await api.list(
+                    token: token,
+                    path: path,
+                    decode: decode,
+                    search: query,
+                    page: page,
+                    query: this == order
+                        ? const {}
+                        : const {'include_inactive': 'true'},
+                  );
+                  return (items: result.items, hasNext: result.hasNext);
+                },
+              ),
+            );
+            if (context.mounted && selected != null) search(selected.$1);
+          },
+        ),
+      );
+}
 
 class WorkspacePages extends StatefulWidget {
   const WorkspacePages({
@@ -23,7 +116,13 @@ class WorkspacePages extends StatefulWidget {
     required this.api,
     required this.employee,
     required this.onNewOrder,
+    this.onDirectSale,
+    this.onStock,
+    this.homeTasks = const [],
+    this.restoringDrafts = false,
+    this.stockFirst = false,
     this.scannedCode = '',
+    this.refreshRevision = 0,
     this.beforeAppUpdate,
     this.onChangePassword,
     this.checkForUpdateOnOpen = false,
@@ -33,7 +132,11 @@ class WorkspacePages extends StatefulWidget {
   final ErpApi api;
   final LoginResult employee;
   final VoidCallback onNewOrder;
+  final VoidCallback? onDirectSale, onStock;
+  final List<ResumeTask> homeTasks;
+  final bool restoringDrafts, stockFirst;
   final String scannedCode;
+  final int refreshRevision;
   final Future<void> Function()? beforeAppUpdate;
   final Future<void> Function(String, String)? onChangePassword;
   final bool checkForUpdateOnOpen;
@@ -44,10 +147,22 @@ class WorkspacePages extends StatefulWidget {
 
 class _WorkspacePagesState extends State<WorkspacePages> {
   int _revision = 0;
-  int _productTab = 0;
-  int _returnTab = 0;
-  bool _stockOpened = false;
+  void _documentChanged() {
+    if (mounted) setState(() => _revision++);
+  }
+
+  int _basicTab = 0;
+  late int _productTab = widget.stockFirst ? 1 : 0;
+  bool _includeInactive = false;
+  bool _canCreateCustomer = false;
+  bool _canChangeCustomer = false;
+  bool _includeInactiveSupplier = false;
+  bool _canCreateSupplier = false;
+  bool _canChangeSupplier = false;
+  late final _productTabsOpened = <int>{_productTab};
   bool _catalogPictures = false;
+  Future<StaffManagementOptions>? _staffOptions;
+  Future<EmployeeCapabilities>? _catalogPermissions;
 
   SalesSection get section => widget.section;
   ErpApi get api => widget.api;
@@ -55,6 +170,29 @@ class _WorkspacePagesState extends State<WorkspacePages> {
   VoidCallback get onNewOrder => widget.onNewOrder;
 
   String get _token => employee.token;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCatalogPermissions();
+  }
+
+  @override
+  void didUpdateWidget(covariant WorkspacePages oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.section != section ||
+        oldWidget.api != api ||
+        oldWidget.employee.token != _token) {
+      _loadCatalogPermissions();
+    }
+  }
+
+  void _loadCatalogPermissions() {
+    _catalogPermissions = section == SalesSection.products
+        ? api.employeeCapabilities(_token)
+        : null;
+    _catalogPermissions?.ignore();
+  }
 
   Widget _entry(DocumentKind kind) => TabletAction(
     kind.title,
@@ -88,410 +226,830 @@ class _WorkspacePagesState extends State<WorkspacePages> {
     bool compact = false,
     Color Function(T)? rowColor,
     Widget? legend,
+    _Directory? directory,
+    bool active = true,
     bool includeOrderFilters = false,
-  }) => _workspace(
-    child: RecordList<T>(
-      key: ValueKey(_revision),
-      title: title,
-      inlineCount: true,
-      compact: compact,
-      rowColor: rowColor,
-      legend: legend,
-      action: action,
-      hint: hint,
-      empty: empty,
-      columns: columns,
-      cells: cells,
-      salesSource: includeOrderFilters
-          ? SalesListSource(
-              api: api,
-              token: _token,
-              path: path,
-              decode: decode,
-              dateLabel: '订货日期',
-              showOrderStatus: true,
-            )
-          : null,
-      load: includeOrderFilters
-          ? null
-          : (query, page) => api.list(
-              token: _token,
-              path: path,
-              decode: decode,
-              search: query,
-              page: page,
-            ),
+    Widget Function(T)? summaryRow,
+    Set<int> alignEnd = const {},
+    String? searchLabel,
+    String initialQuery = '',
+    Iterable<DocumentLine> Function(T item)? documentLines,
+    DocumentListKind? documentKind,
+    DocumentDetailTable<T>? detailTable,
+    ValueChanged<T>? onOpen,
+  }) => RecordList<T>(
+    filterRevision: _revision + widget.refreshRevision,
+    active: active,
+    keywordAction: directory?.shortcut(api, _token),
+    alignEnd: alignEnd,
+    searchLabel: searchLabel,
+    title: title,
+    inlineCount: true,
+    compact: compact,
+    rowColor: rowColor,
+    summaryRow: summaryRow,
+    documentLines: documentLines,
+    documentKind: documentKind,
+    detailTable: detailTable,
+    onOpen: onOpen,
+    legend: legend,
+    action: action,
+    hint: hint,
+    initialQuery: initialQuery,
+    empty: empty,
+    columns: columns,
+    cells: cells,
+    salesSource: includeOrderFilters || documentKind != null
+        ? SalesListSource(
+            api: api,
+            token: _token,
+            path: path,
+            decode: decode,
+            dateLabel: '订货日期',
+            showOrderStatus: true,
+          )
+        : null,
+    load: includeOrderFilters || documentKind != null
+        ? null
+        : (query, page) => api.list(
+            token: _token,
+            path: path,
+            decode: decode,
+            search: query,
+            page: page,
+          ),
+  );
+
+  late final _basket = DispatchBasket.forEmployee(api, employee);
+  late Future<void> _basketLoad = _basket.load();
+
+  bool _openingHomeRecord = false;
+  Future<void> _openHomeRecord(
+    HomeRecord item, {
+    bool shipment = false,
+    bool ship = false,
+  }) async {
+    if (_openingHomeRecord) return;
+    final access = TabletAccess.of(context);
+    if (access?.allows(shipment ? 'fulfillment' : 'orders') == false) return;
+    if (access?.allows('fulfillment') == false) ship = false;
+    _openingHomeRecord = true;
+    try {
+      if (shipment) {
+        final sale = ShipmentRead.fromJson(
+          await api.documentRequest(
+            _token,
+            ApiPath.shipmentsRetrieve(item.documentId),
+          ),
+        );
+        if (mounted) {
+          await showShipmentDetails(
+            context,
+            sale,
+            api: api,
+            token: _token,
+            employee: employee,
+            onChanged: _documentChanged,
+          );
+        }
+        return;
+      }
+      final order = await api.order(_token, item.documentId);
+      if (!mounted) return;
+      if (ship) {
+        if (order.pending <= 0) {
+          _documentChanged();
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('该单已无待发数量，首页已刷新。')));
+          return;
+        }
+        if (await shipHomeOrder(context, api, employee, order) == true) {
+          _documentChanged();
+        }
+      } else {
+        await showOrderDetails(
+          context,
+          order,
+          api: api,
+          token: _token,
+          employee: employee,
+          onChanged: _documentChanged,
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(requestFailure(error, '读取单据失败，请重试。'))),
+        );
+      }
+    } finally {
+      _openingHomeRecord = false;
+    }
+  }
+
+  Widget _board(SalesDashboard data, Widget? resume) => SalesBoard(
+    data: data,
+    resume: resume,
+    onList: (kind) async {
+      final row = await chooseHomeRecord(context, api, _token, kind);
+      if (row != null && mounted) {
+        await _openHomeRecord(
+          row,
+          shipment: kind == HomeList.shipments,
+          ship: kind.isDue && data.canShip,
+        );
+      }
+    },
+    onDue: (row) => _openHomeRecord(row, ship: data.canShip),
+    onStyle: (item) {
+      if (TabletAccess.of(context)?.permits('catalog') == false) return;
+      showStyleDetails(
+        context,
+        api,
+        _token,
+        id: item.styleId,
+        code: item.code,
+        hasImage: item.hasImage,
+      );
+    },
+    photo: (item) => StylePhoto(
+      api: api,
+      token: _token,
+      id: item.styleId,
+      label: item.code,
+      available: item.hasImage,
+      size: 38,
+      thumbnail: true,
+      expandable: false,
+    ),
+  );
+
+  Widget _home() => FutureBuilder<void>(
+    future: _basketLoad,
+    builder: (context, snapshot) => ListenableBuilder(
+      listenable: _basket,
+      builder: (context, _) {
+        final picks = _basket.items.values;
+        final loading = snapshot.connectionState == ConnectionState.waiting;
+        return SalesHome(
+          key: ValueKey(_revision),
+          loadSummary: () => api.summary(_token),
+          board: _board,
+          onOrder: onNewOrder,
+          onSale: widget.onDirectSale,
+          onStock: widget.onStock,
+          onDispatch: () =>
+              openOrderDispatch(context, api, employee, _documentChanged),
+          restoring: widget.restoringDrafts || loading,
+          tasks: [
+            ...widget.homeTasks,
+            if (TabletAccess.of(context)?.allows('fulfillment') != false &&
+                !loading &&
+                snapshot.hasError)
+              ResumeTask(
+                name: '配货列表',
+                kind: '订货发货',
+                state: '读取失败',
+                warning: true,
+                quantity: '—',
+                action: '重新读取',
+                icon: Icons.local_shipping_outlined,
+                onOpen: () => setState(() {
+                  _basketLoad = _basket.load();
+                }),
+              )
+            else if (TabletAccess.of(context)?.allows('fulfillment') != false &&
+                !loading &&
+                picks.isNotEmpty)
+              ResumeTask(
+                name: '配货列表',
+                kind: '订货发货',
+                state: '待核对',
+                quantity:
+                    '${picks.length} 行 · ${picks.fold<int>(0, (sum, pick) => sum + pick.quantity)} 件',
+                action: '继续配货',
+                icon: Icons.local_shipping_outlined,
+                onOpen: () => openOrderDispatch(
+                  context,
+                  api,
+                  employee,
+                  _documentChanged,
+                  showBasketInitially: true,
+                ),
+              ),
+          ],
+        );
+      },
     ),
   );
 
   Widget _workspace({required Widget child}) =>
       Padding(padding: pageInsets, child: child);
 
-  Widget _details(
-    BuildContext context,
-    String title,
-    List<(String, String)> values, {
-    bool expandInWorkspace = false,
-  }) => SalesRecordAction(
-    label: '详情',
-    onPressed: () => showRecordDetail(
-      context,
-      title: title,
-      child: facts(values),
-      expandInWorkspace: expandInWorkspace,
-    ),
-  );
-
   @override
   Widget build(BuildContext context) => switch (section) {
     SalesSection.products => _products(),
     SalesSection.customers => _workspace(child: _customerList(context)),
-    SalesSection.customerReceivables => _customerReceivables(),
-    SalesSection.suppliers => _workspace(child: _supplierList(context)),
-    SalesSection.supplierPayables => _workspace(
-      child: _accountNotice('厂家应付与付款记录尚未接入。'),
+    SalesSection.customerReceivables => _workspace(
+      child: _customerReceivables(),
     ),
-    SalesSection.orders => _orders(context),
-    SalesSection.purchase => _purchases(context),
-    SalesSection.returns => _returns(context),
-    SalesSection.inventory => _inventory(),
-    SalesSection.production => _production(context),
-    SalesSection.staff => _staff(context),
-    SalesSection.home => _workspace(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('经营情况', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          Expanded(
-            child: _Analytics(api: api, token: _token),
-          ),
-        ],
+    SalesSection.suppliers => _workspace(child: _supplierList()),
+    SalesSection.supplierPayables => _workspace(
+      child: SupplierPayables(
+        api: api,
+        employee: employee,
+        refreshRevision: _revision + widget.refreshRevision,
+        onChanged: _documentChanged,
       ),
     ),
-    SalesSection.styleLookup => _workspace(child: _styleLookup()),
-    SalesSection.orderLookup => _workspace(child: _orderLookup()),
-    SalesSection.settings => _workspace(child: _settings(context)),
+    SalesSection.orders => _workspace(child: _orders(context)),
+    SalesSection.purchase => _workspace(child: _purchases(context)),
+    SalesSection.returns => _returns(context),
+    SalesSection.receipt => _workspace(child: _receipts(context)),
+    SalesSection.work => _workspace(
+      child: SampleWorkbench(
+        initialCode: widget.scannedCode,
+        key: ValueKey(_token),
+        api: api,
+        token: _token,
+      ),
+    ),
+    SalesSection.production when TabletAccess.of(context)?.followUp != true =>
+      const Center(child: Text('当前账号没有平板生产跟单权限')),
+    SalesSection.production
+        when !TabletAccess.of(context)!.tasks &&
+            TabletAccess.of(context)!.menus == null =>
+      _workspace(child: _production(context)),
+    SalesSection.production => _workspace(
+      child: ProductionFollowUp(api: api, token: _token, records: _production),
+    ),
+    SalesSection.staff => _workspace(child: _staff(context)),
+    SalesSection.home => _home(),
+    SalesSection.password => _settingsForm(
+      widget.onChangePassword == null
+          ? const SizedBox.shrink()
+          : PasswordSettingsPanel(onChange: widget.onChangePassword!),
+    ),
+    SalesSection.appUpdate => _settingsForm(
+      AppUpdatePanel(
+        beforeInstall: widget.beforeAppUpdate,
+        checkOnOpen: widget.checkForUpdateOnOpen,
+      ),
+    ),
     SalesSection.fulfillment => throw StateError(
       'Use the fulfillment route for sales orders',
     ),
   };
 
-  Widget _products() => _workspace(
-    child: Column(
-      children: [
-        SalesTabs(
-          labels: const ['货品查询', '库存管理'],
-          action: _productTab == 0
-              ? SegmentedButton<bool>(
-                  style: const ButtonStyle(
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(
-                      value: false,
-                      icon: Icon(Icons.list),
-                      label: Text('列表'),
-                    ),
-                    ButtonSegment(
-                      value: true,
-                      icon: Icon(Icons.grid_view),
-                      label: Text('图片'),
-                    ),
-                  ],
-                  selected: {_catalogPictures},
-                  onSelectionChanged: (value) =>
-                      setState(() => _catalogPictures = value.single),
-                )
-              : null,
-          selected: _productTab,
-          onSelect: (tab) {
-            if (_productTab == tab) return;
-            FocusManager.instance.primaryFocus?.unfocus();
-            setState(() {
-              _productTab = tab;
-              if (tab == 1) _stockOpened = true;
-            });
-          },
+  Widget _settingsForm(Widget form) => ListView(
+    padding: pageInsets,
+    children: [
+      Align(
+        alignment: AlignmentDirectional.topStart,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: SizedBox(width: double.infinity, child: form),
         ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: IndexedStack(
-            index: _productTab,
-            sizing: StackFit.expand,
-            children: [
-              GoodsCatalog(
-                api: api,
-                token: _token,
-                active: _productTab == 0,
-                pictures: _catalogPictures,
-              ),
-              if (_stockOpened)
-                StockList(api: api, token: _token, active: _productTab == 1),
-            ],
+      ),
+    ],
+  );
+
+  Widget _products() {
+    final access = TabletAccess.of(context);
+    bool allowed(String key) => access?.permits(key) ?? true;
+    const labels = ['货品查询', '当前库存', '库存流水', '基本设置'];
+    final tabs = [
+      for (int i = 0; i < 3; i++)
+        if (allowed(TabletAccess.products[i])) i,
+      if (allowed('specialGoods') || allowed('labels')) 3,
+    ];
+    if (tabs.isEmpty) return const Center(child: Text('当前账号无权访问货品管理。'));
+    if (!tabs.contains(_productTab)) _productTab = tabs.first;
+    _productTabsOpened.removeWhere((i) => !tabs.contains(i));
+    _productTabsOpened.add(_productTab);
+    if (!allowed('specialGoods')) _basicTab = 1;
+    if (!allowed('labels')) _basicTab = 0;
+    if (access?.menus != null) {
+      api.androidMenu =
+          TabletAccess.products[_productTab == 3 ? 3 + _basicTab : _productTab];
+    }
+    return _workspace(
+      child: Column(
+        children: [
+          SalesTabs(
+            labels: [for (final tab in tabs) labels[tab]],
+            action: _productTab == 0 ? _catalogActions() : null,
+            selected: tabs.indexOf(_productTab),
+            onSelect: (index) {
+              final tab = tabs[index];
+              if (_productTab == tab) return;
+              FocusManager.instance.primaryFocus?.unfocus();
+              setState(() {
+                _productTab = tab;
+                _productTabsOpened.add(tab);
+              });
+            },
           ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _styleLookup() => RecordList<Style>(
-    title: '款号查询结果',
-    inlineCount: true,
-    initialQuery: widget.scannedCode,
-    hint: '扫码枪输入或键入款号',
-    empty: '暂无款号。',
-    load: (query, page) => api.list(
-      token: _token,
-      path: ApiPath.stylesList,
-      decode: Style.fromJson,
-      search: query,
-      page: page,
-    ),
-    columns: const [
-      (title: '款号', width: 126),
-      (title: '商品', width: 172),
-      (title: '操作', width: 110),
-    ],
-    cells: (item) => [
-      Text(item.code),
-      Text(item.name),
-      SalesRecordAction(
-        label: '详情',
-        onPressed: () => showStyleDetails(
-          context,
-          api,
-          _token,
-          id: item.id,
-          code: item.code,
-          hasImage: item.hasStyleImage,
-        ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: IndexedStack(
+              index: _productTab,
+              sizing: StackFit.expand,
+              children: [
+                if (_productTabsOpened.contains(0))
+                  GoodsCatalog(
+                    api: api,
+                    token: _token,
+                    active: _productTab == 0,
+                    pictures: _catalogPictures,
+                    initialQuery: widget.scannedCode,
+                    refreshRevision: _revision,
+                  )
+                else
+                  const SizedBox.shrink(),
+                if (_productTabsOpened.contains(1))
+                  StockList(
+                    api: api,
+                    token: _token,
+                    active: _productTab == 1,
+                    showFiltersInitially: false,
+                  )
+                else
+                  const SizedBox.shrink(),
+                if (_productTabsOpened.contains(2))
+                  StockMovementList(
+                    api: api,
+                    token: _token,
+                    active: _productTab == 2,
+                    keywordAction: _Directory.warehouse.shortcut(api, _token),
+                  )
+                else
+                  const SizedBox.shrink(),
+                if (_productTabsOpened.contains(3))
+                  _basicTab == 0
+                      ? SpecialGoodsSettings(
+                          api: api,
+                          token: _token,
+                          onSelect: (tab) => setState(() => _basicTab = tab),
+                        )
+                      : LabelCategoryPanel(
+                          api: api,
+                          token: _token,
+                          onSelect: (tab) => setState(() => _basicTab = tab),
+                        ),
+              ],
+            ),
+          ),
+        ],
       ),
-    ],
-  );
+    );
+  }
 
-  Widget _orderLookup() => RecordList<OrderRead>(
-    title: '订货单查询结果',
-    inlineCount: true,
-    initialQuery: widget.scannedCode,
-    hint: '扫码枪输入或键入订货单号',
-    empty: '暂无已确认订货单。',
-    load: (query, page) => api.list(
-      token: _token,
-      path: ApiPath.ordersList,
-      decode: OrderRead.fromJson,
-      search: query,
-      page: page,
-    ),
-    columns: const [
-      (title: '订货单号', width: 163),
-      (title: '客户', width: 156),
-      (title: '待发', width: 90),
-      (title: '操作', width: 105),
-    ],
-    cells: (item) => [
-      Text(item.code),
-      Text(item.customerName),
-      Text('${item.pending}'),
-      SalesRecordAction(
-        label: '详情',
-        onPressed: () =>
-            showOrderDetails(context, item, api: api, token: _token),
+  Widget _catalogActions() => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 8,
+    children: [
+      SegmentedButton<bool>(
+        segments: const [
+          ButtonSegment(value: false, label: Text('列表')),
+          ButtonSegment(value: true, label: Text('图片')),
+        ],
+        selected: {_catalogPictures},
+        showSelectedIcon: false,
+        style: salesQuerySegmentStyle,
+        onSelectionChanged: (value) =>
+            setState(() => _catalogPictures = value.single),
       ),
-    ],
-  );
-
-  Widget _customerReceivables() => _records<CustomerReceivable>(
-    title: '客户应收',
-    path: ApiPath.customersReceivablesList,
-    hint: '客户名称 / 客户编号',
-    empty: '暂无客户欠款或退货结余。',
-    decode: CustomerReceivable.fromJson,
-    columns: const [
-      (title: '客户编号', width: 150),
-      (title: '客户名称', width: 245),
-      (title: '应收 / 结余（元）', width: 168),
-      (title: '操作', width: 115),
-    ],
-    cells: (item) => [
-      Text(item.code),
-      Text(item.name),
-      Text(
-        item.receivableAmount.startsWith('-')
-            ? '客户结余 ${item.receivableAmount.substring(1)}'
-            : item.receivableAmount,
-      ),
-      SalesRecordAction(
-        label: item.receivableAmount.startsWith('-') ? '查看' : '核销',
-        onPressed: () async {
-          final created = await openCustomerReceipt(
-            context,
-            api,
-            employee,
-            item.id,
-          );
-          if (mounted && created == true) setState(() => _revision++);
+      FutureBuilder<EmployeeCapabilities>(
+        future: _catalogPermissions,
+        builder: (context, snapshot) {
+          final permissions =
+              snapshot.data?.androidPermissions ??
+              snapshot.data?.permissions ??
+              const [];
+          final canCreate =
+              snapshot.connectionState == ConnectionState.done &&
+              permissions.contains('product.view_style') &&
+              permissions.contains('product.add_style');
+          return canCreate
+              ? _entry(DocumentKind.style)
+              : const SizedBox.shrink();
         },
       ),
     ],
   );
 
-  Widget _accountNotice(String message) => Align(
-    alignment: Alignment.topCenter,
-    child: SizedBox(
-      width: double.infinity,
-      child: SalesPanel(
-        padding: const EdgeInsets.all(20),
-        child: Text(message, style: const TextStyle(color: salesMuted)),
-      ),
+  Future<void> _openReceivable(CustomerReceivable item) async {
+    final created = await openCustomerReceipt(
+      context,
+      api,
+      employee,
+      item.id,
+      workspace: WorkspaceDetails.maybeOf(context),
+    );
+    if (mounted && created == true) setState(() => _revision++);
+  }
+
+  Widget _customerReceivables() => CustomerBalanceList(
+    revision: _revision + widget.refreshRevision,
+    chooseCustomer: _Directory.customer.shortcut(api, _token),
+    onRefresh: _documentChanged,
+    onOpen: _openReceivable,
+    load: (query, page) => api.list(
+      token: _token,
+      path: ApiPath.customersReceivablesList,
+      decode: CustomerReceivable.fromJson,
+      search: query,
+      page: page,
     ),
   );
 
-  Widget _customerList(BuildContext context) => RecordList<Customer>(
-    key: ValueKey(_revision),
-    title: '客户档案',
-    inlineCount: true,
-    action: _entry(DocumentKind.customer),
-    hint: '客户名称 / 客户编号',
-    empty: '暂无客户。可点击「新增客户」。',
+  Future<void> _openPartner<T>(
+    T item, {
+    required String title,
+    required Future<({T item, bool canChange})> Function() load,
+    required Widget Function(T) showFacts,
+    required Future<T?> Function(BuildContext, T, VoidCallback) edit,
+    bool startEditing = false,
+  }) async {
+    Future<({T? item, bool ruleChanged})> change(
+      BuildContext context,
+      T item,
+    ) async {
+      var ruleChanged = false;
+      final result = await edit(context, item, () => ruleChanged = true);
+      if (mounted && (result != null || ruleChanged)) {
+        setState(() => _revision++);
+      }
+      return (item: result, ruleChanged: ruleChanged);
+    }
+
+    if (startEditing) {
+      try {
+        final record = await load();
+        if (!mounted) return;
+        if (!record.canChange) throw const ApiFailure(403, '没有编辑此档案的权限。');
+        await change(context, record.item);
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(requestFailure(error, '档案读取失败，请重试。'))),
+          );
+        }
+      }
+      return;
+    }
+
+    Future<({T item, bool canChange})>? record;
+    T? updated;
+    await showDetailSurface(
+      context,
+      buildDetail: (close) => StatefulBuilder(
+        builder: (context, refresh) => FutureBuilder(
+          future: record ??= load(),
+          builder: (context, snapshot) {
+            final current = updated ?? snapshot.data?.item ?? item;
+            final ready =
+                snapshot.connectionState == ConnectionState.done &&
+                snapshot.hasData;
+            void reload() {
+              if (!context.mounted) return;
+              refresh(() {
+                updated = null;
+                record = null;
+              });
+            }
+
+            final editButton = ready && snapshot.data!.canChange
+                ? TabletAction(
+                    '编辑',
+                    primary: true,
+                    icon: Icons.edit_outlined,
+                    onPressed: () async {
+                      final result = await change(context, current);
+                      if (!context.mounted) return;
+                      if (result.item != null) {
+                        refresh(() => updated = result.item);
+                      } else if (result.ruleChanged) {
+                        reload();
+                      }
+                    },
+                  )
+                : null;
+            final canViewPrices =
+                ready && current is Customer && current.stylePrices != null;
+            return DocumentDetailPage(
+              title: title,
+              close: close,
+              headingActions: canViewPrices || editButton != null
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 8,
+                      children: [
+                        if (canViewPrices)
+                          TabletAction(
+                            '客户约定价',
+                            icon: Icons.price_change_outlined,
+                            onPressed: () => openCustomerPrices(
+                              context,
+                              api,
+                              _token,
+                              customer: current,
+                              onChanged: () {
+                                _documentChanged();
+                                reload();
+                              },
+                            ),
+                          ),
+                        ?editButton,
+                      ],
+                    )
+                  : null,
+              children: [
+                if (snapshot.connectionState == ConnectionState.waiting)
+                  const LinearProgressIndicator(minHeight: 2),
+                if (snapshot.hasError)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.refresh),
+                      onPressed: reload,
+                      label: Text(requestFailure(snapshot.error!, '档案读取失败，重试')),
+                    ),
+                  ),
+                showFacts(current),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openCustomer(Customer item, {bool startEditing = false}) =>
+      _openPartner(
+        item,
+        title: '客户详情',
+        load: () => api.customerRecord(_token, item.id, includeInactive: true),
+        showFacts: CustomerArchiveFacts.new,
+        edit: (context, customer, onRuleChanged) => editCustomerRecord(
+          context,
+          api: api,
+          token: _token,
+          customer: customer,
+          onRuleChanged: onRuleChanged,
+        ),
+        startEditing: startEditing,
+      );
+
+  Widget _customerList(BuildContext context) => CustomerArchiveList(
+    revision: _revision + widget.refreshRevision,
+    onOpen: _openCustomer,
+    onEdit: _canChangeCustomer
+        ? (customer) => _openCustomer(customer, startEditing: true)
+        : null,
+    manageTypes: TabletAction(
+      '管理客户类型',
+      icon: Icons.tune_rounded,
+      onPressed: () =>
+          openCustomerPrices(context, api, _token, onChanged: _documentChanged),
+    ),
+    create: _canCreateCustomer ? _entry(DocumentKind.customer) : null,
+    includeInactive: _includeInactive,
+    onScopeChanged: (value) {
+      if (_includeInactive == value) return;
+      setState(() {
+        _includeInactive = value;
+        _revision++;
+      });
+    },
     load: (query, page) => api.list(
       token: _token,
       path: ApiPath.customersList,
       decode: Customer.fromJson,
       search: query,
       page: page,
+      query: {if (_includeInactive) 'include_inactive': 'true'},
+      onCapabilities: ({required canCreate, required canChange}) {
+        if (mounted &&
+            (_canCreateCustomer != canCreate ||
+                _canChangeCustomer != canChange)) {
+          setState(() {
+            _canCreateCustomer = canCreate;
+            _canChangeCustomer = canChange;
+          });
+        }
+      },
     ),
-    columns: const [
-      (title: '客户编号', width: 180),
-      (title: '客户名称', width: 236),
-      (title: '操作', width: 110),
-    ],
-    cells: (item) => [
-      Text(item.code),
-      Text(item.name),
-      _details(context, '客户详情', [('客户编号', item.code), ('客户名称', item.name)]),
-    ],
   );
 
-  Widget _supplierList(BuildContext context) => RecordList<SupplierRead>(
-    title: '厂家档案',
-    inlineCount: true,
-    hint: '厂家名称 / 厂家编号',
-    empty: '暂无厂家。可在管理后台录入供应商档案。',
+  Future<void> _openSupplier(SupplierRead item, {bool startEditing = false}) =>
+      _openPartner(
+        item,
+        title: '供应商详情',
+        load: () => api.supplierRecord(_token, item.id, includeInactive: true),
+        showFacts: SupplierArchiveFacts.new,
+        edit: (context, supplier, _) => editSupplierRecord(
+          context,
+          api: api,
+          token: _token,
+          supplier: supplier,
+        ),
+        startEditing: startEditing,
+      );
+
+  Widget _supplierList() => SupplierArchiveList(
+    revision: _revision + widget.refreshRevision,
+    onOpen: _openSupplier,
+    onEdit: _canChangeSupplier
+        ? (supplier) => _openSupplier(supplier, startEditing: true)
+        : null,
+    create: _canCreateSupplier ? _entry(DocumentKind.supplier) : null,
+    includeInactive: _includeInactiveSupplier,
+    onScopeChanged: (value) {
+      if (_includeInactiveSupplier == value) return;
+      setState(() {
+        _includeInactiveSupplier = value;
+        _revision++;
+      });
+    },
     load: (query, page) => api.list(
       token: _token,
       path: ApiPath.suppliersList,
       decode: SupplierRead.fromJson,
       search: query,
       page: page,
+      query: {if (_includeInactiveSupplier) 'include_inactive': 'true'},
+      onCapabilities: ({required canCreate, required canChange}) {
+        if (mounted &&
+            (_canCreateSupplier != canCreate ||
+                _canChangeSupplier != canChange)) {
+          setState(() {
+            _canCreateSupplier = canCreate;
+            _canChangeSupplier = canChange;
+          });
+        }
+      },
     ),
-    columns: const [
-      (title: '厂家编号', width: 180),
-      (title: '厂家名称', width: 236),
-      (title: '操作', width: 110),
-    ],
-    cells: (item) => [
-      Text(item.code),
-      Text(item.name),
-      _details(context, '厂家详情', [('厂家编号', item.code), ('厂家名称', item.name)]),
-    ],
+  );
+
+  Widget _actions(DocumentOrigin source, SalesRecordAction action) =>
+      DocumentActions(
+        key: ValueKey(source.code),
+        source: source,
+        api: api,
+        employee: employee,
+        primaryAction: action,
+      );
+
+  Future<void> _openOrder(OrderRead item) async {
+    try {
+      final order = OrderRead.fromJson(
+        await api.documentRequest(_token, ApiPath.ordersRetrieve(item.id)),
+      );
+      if (!mounted) return;
+      await showOrderDetails(
+        context,
+        order,
+        api: api,
+        token: _token,
+        employee: employee,
+        onChanged: _documentChanged,
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(requestFailure(error, '订货单加载失败，请重试。'))),
+        );
+      }
+    }
+  }
+
+  Widget _orderActions(BuildContext context, OrderRead order) => _actions(
+    DocumentOrigin.order(order),
+    SalesRecordAction(label: '详情', onPressed: () => _openOrder(order)),
   );
 
   Widget _orders(BuildContext context) => _records<OrderRead>(
-    title: '已确认订货单',
+    title: '销售订货',
+    onOpen: _openOrder,
+    alignEnd: orderBatchNumericColumns,
+    documentKind: DocumentListKind.order,
+    detailTable: orderDetailColumns(_documentPhoto),
     path: ApiPath.ordersList,
-    hint: '订单号 / 客户 / 款号',
+    hint: '搜索单号、客户或款号',
     empty: '暂无已确认订单。可点击「新增客户订货」。',
     decode: OrderRead.fromJson,
-    includeOrderFilters: true,
+    initialQuery: widget.scannedCode,
     compact: true,
     rowColor: (item) => item.fulfillmentStatus.surface,
     legend: const OrderStatusLegend(),
-    action: TabletAction(
-      '新增客户订货',
-      primary: true,
-      icon: Icons.add,
-      onPressed: onNewOrder,
+    action: Wrap(
+      spacing: 6,
+      children: [
+        if (TabletAccess.of(context)?.allows('fulfillment') != false)
+          TabletAction(
+            '订货发货',
+            icon: Icons.local_shipping_outlined,
+            onPressed: () =>
+                openOrderDispatch(context, api, employee, _documentChanged),
+          ),
+        if (TabletAccess.of(context)?.allows('fulfillment') != false)
+          TabletAction(
+            '配货列表',
+            icon: Icons.inventory_2_outlined,
+            onPressed: () => openOrderDispatch(
+              context,
+              api,
+              employee,
+              _documentChanged,
+              showBasketInitially: true,
+            ),
+          ),
+        TabletAction(
+          '新增客户订货',
+          primary: true,
+          icon: Icons.add,
+          onPressed: onNewOrder,
+        ),
+      ],
     ),
-    columns: const [
-      (title: '订单号', width: 136),
-      (title: '客户', width: 91),
-      (title: '交期', width: 88),
-      (title: '订货数', width: 52),
-      (title: '已发数', width: 52),
-      (title: '待发数', width: 52),
-      (title: '订货金额', width: 88),
-      (title: '店员', width: 63),
-      (title: '付款方式', width: 68),
-      (title: '状态', width: 83),
-      (title: '操作', width: 63),
-    ],
-    cells: (item) => [
-      SalesRecordText(item.code, emphasized: true),
-      SalesRecordText(item.customerName),
-      SalesRecordText(item.dueDate),
-      SalesRecordText('${item.ordered}'),
-      SalesRecordText('${item.sent}'),
-      SalesRecordText('${item.pending}'),
-      SalesRecordText.currency(item.documentAmount),
-      SalesRecordText(item.clerkName),
-      SalesRecordText(item.paymentMethod?.label),
-      SalesStatusLabel(item.fulfillmentStatus),
-      SalesRecordAction(
-        onPressed: () =>
-            showOrderDetails(context, item, api: api, token: _token),
-        label: '详情',
-      ),
-    ],
+    columns: orderBatchColumns,
+    cells: (item) => orderBatchCells(item, _orderActions(context, item)),
   );
 
-  Widget _purchases(BuildContext context) => _records<PurchaseOrderRead>(
-    title: '采购单列表',
-    action: _entry(DocumentKind.purchase),
-    path: ApiPath.purchasesList,
-    hint: '采购单号 / 供应商 / 面辅料',
-    empty: '暂无采购单。可点击「新增采购单」。',
-    decode: PurchaseOrderRead.fromJson,
-    columns: const [
-      (title: '采购单号', width: 142),
-      (title: '供应商', width: 170),
-      (title: '采购日期', width: 130),
-      (title: '预计到货', width: 130),
-      (title: '采购明细', width: 100),
-      (title: '操作', width: 100),
-    ],
-    cells: (item) => [
-      Text(item.code),
-      Text(item.supplierName),
-      Text(item.orderedOn),
-      Text(item.dueOn),
-      Text('${item.lines.length} 项'),
-      SalesRecordAction(
-        label: '详情',
-        onPressed: () => showRecordDetail(
-          context,
+  Widget _documentPhoto(int? id, String code) => id == null
+      ? const SizedBox.shrink()
+      : StylePhoto(
+          api: api,
+          token: _token,
+          id: id,
+          label: '$code 款式图',
+          size: 34,
+        );
+
+  Future<void> _openPurchase(PurchaseOrderRead selected) async {
+    try {
+      final item = PurchaseOrderRead.fromJson(
+        await api.documentRequest(
+          _token,
+          ApiPath.purchasesRetrieve(selected.id),
+        ),
+      );
+      if (!mounted) return;
+      await showDetailSurface(
+        context,
+        buildDetail: (close) => DocumentDetailPage(
           title: '采购单 ${item.code}',
-          expandInWorkspace: true,
-          child: Column(
-            children: [
-              facts([
+          close: close,
+          status: item.isVoid == true
+              ? '已停用'
+              : item.isExecuted == true
+              ? '已执行'
+              : item.isExecuted == false
+              ? '未执行'
+              : null,
+          modified: item.isModified == true,
+          actions: DocumentActions(
+            api: api,
+            employee: employee,
+            source: DocumentOrigin.purchase(item),
+            inDetail: true,
+            onChanged: _documentChanged,
+            primaryAction: SalesRecordAction(label: "详情", onPressed: () {}),
+          ),
+          children: [
+            facts(
+              [
                 ('供应商', item.supplierName),
+                ('订货门店', item.storeName ?? '未指定'),
+                ('采购日期', item.orderedOn),
                 ('预计到货', item.dueOn),
-                ('整单备注', item.notes ?? ''),
-              ]),
-              const SizedBox(height: 8),
-              SalesPanel(
+              ],
+              maxColumns: 3,
+              fullWidthField: ('整单备注', item.notes ?? ''),
+            ),
+            DetailSectionTitle('采购明细', count: item.lines.length),
+            PagedDocumentLines(
+              lines: item.lines,
+              builder: (visible) => SalesPanel(
                 child: SalesGrid(
+                  dataRowColor: item.isVoid == true ? salesDisabledRow : null,
+                  alignEnd: const {3, 4},
                   columns: const [
-                    (title: '面辅料', width: 160),
+                    (title: '款号', width: 112),
+                    (title: '成衣颜色', width: 88),
+                    (title: '纱线及辅料', width: 160),
                     (title: '数量', width: 100),
                     (title: '单价', width: 100),
                     (title: '明细备注', width: 145),
                   ],
                   rows: [
-                    for (final line in item.lines)
+                    for (final line in visible)
                       [
+                        SalesRecordText(line.garmentStyleCode),
+                        SalesRecordText(line.garmentColor),
                         Text(line.item),
                         Text('${line.quantity} ${line.unit}'),
                         Text('¥${line.unitPrice}'),
@@ -500,276 +1058,892 @@ class _WorkspacePagesState extends State<WorkspacePages> {
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ),
-    ],
-  );
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(requestFailure(error, '采购单加载失败，请重试。'))),
+        );
+      }
+    }
+  }
 
-  Widget _returns(BuildContext context) => Column(
-    children: [
-      SalesTabs(
-        labels: const ['销售退货单', '历史退货申请'],
-        selected: _returnTab,
-        onSelect: (value) => setState(() => _returnTab = value),
-      ),
-      Expanded(
-        child: _returnTab == 1
-            ? _legacyReturns(context)
-            : _records<SalesReturnRead>(
-                title: '销售退货单',
-                action: _entry(DocumentKind.returns),
-                path: ApiPath.salesReturnsList,
-                hint: '退货单号 / 客户 / 款号',
-                empty: '暂无销售退货单。',
-                decode: SalesReturnRead.fromJson,
-                columns: const [
-                  (title: '退货单号', width: 160),
-                  (title: '客户', width: 122),
-                  (title: '入库仓库', width: 115),
-                  (title: '退货金额', width: 105),
-                  (title: '日期', width: 105),
-                  (title: '操作', width: 90),
-                ],
-                cells: (item) => [
-                  Text(item.code),
-                  Text(item.customerName),
-                  Text(item.warehouseName),
-                  Text('¥${item.amount}'),
-                  Text(displayDate(item.postedAt)),
-                  _details(context, item.code, [
-                    ('客户', item.customerName),
-                    ('入库仓库', item.warehouseName),
-                    ('退货金额', '¥${item.amount}'),
-                    ('经手人', item.postedByName),
-                    ('备注', item.notes ?? ''),
-                    for (final line in item.lines)
-                      (
-                        '${line.styleCode ?? ''} ${line.styleName} ${line.color ?? ''} ${line.size ?? ''}'
-                            .trim(),
-                        '${line.quantity} 件 × ¥${line.unitPrice} ${line.notes ?? ''}',
-                      ),
-                  ], expandInWorkspace: true),
-                ],
-              ),
-      ),
-    ],
-  );
-
-  Widget _legacyReturns(BuildContext context) => _records<ReturnRequestRead>(
-    title: '退货申请',
-    path: ApiPath.returnsList,
-    hint: '退货编号 / 发货单号 / 客户',
-    empty: '暂无历史退货申请。',
-    decode: ReturnRequestRead.fromJson,
+  Widget _purchases(BuildContext context) => _records<PurchaseOrderRead>(
+    title: '采购订货',
+    alignEnd: const {4, 5, 6, 7},
+    onOpen: _openPurchase,
+    compact: true,
+    documentKind: DocumentListKind.purchase,
+    detailTable: purchaseDetailColumns,
+    action: _entry(DocumentKind.purchase),
+    path: ApiPath.purchasesList,
+    hint: '采购单号 / 供应商 / 纱线及辅料',
+    empty: '暂无采购订货。可点击「新增采购订货」。',
+    decode: PurchaseOrderRead.fromJson,
     columns: const [
-      (title: '退货编号', width: 146),
-      (title: '原发货单', width: 160),
-      (title: '客户', width: 145),
-      (title: '款号', width: 105),
-      (title: '申请数量', width: 92),
-      (title: '申请日期', width: 104),
-      (title: '操作', width: 101),
+      (title: '批次', width: 138),
+      (title: '日期', width: 96),
+      (title: '供应商', width: 112),
+      (title: '订货门店', width: 110),
+      (title: '总数', width: 142),
+      (title: '金额', width: 102),
+      (title: '已入库', width: 142),
+      (title: '待入库数', width: 142),
+      (title: '入库状态', width: 94),
+      (title: '交货日期', width: 98),
+      (title: '整单备注', width: 152),
+      (title: '操作', width: 86),
     ],
     cells: (item) => [
-      Text(item.code),
-      Text(item.shipmentCode),
-      Text(item.customer),
-      Text(
-        item.specialName?.isNotEmpty == true
-            ? item.specialName!
-            : item.styleCode,
+      documentNumber(DocumentOrigin.purchase(item)),
+      SalesRecordText(item.orderedOn),
+      SalesRecordText(item.supplierName),
+      SalesRecordText(item.storeName ?? '未指定'),
+      SalesRecordText(purchaseQuantities(item, (line) => line.quantity)),
+      SalesRecordText.currency(item.totalAmount),
+      SalesRecordText(
+        purchaseQuantities(item, (line) => line.receivedQuantity),
       ),
-      Text('${item.quantity}'),
-      Text(displayDate(item.createdAt)),
-      _details(context, '退货申请 ${item.code}', [
-        ('原发货单', item.shipmentCode),
-        ('客户', item.customer),
-        if (item.specialName case final name? when name.isNotEmpty)
-          ('特殊货品', name)
-        else
-          ('款号', item.styleCode),
-        ('申请数量', '${item.quantity} 件'),
-        ('退货原因', item.reason),
-        ('整单备注', item.notes ?? ''),
-        ('明细备注', item.lineNotes ?? ''),
-      ], expandInWorkspace: true),
+      SalesRecordText(purchaseQuantities(item, (line) => line.pendingQuantity)),
+      SalesRecordText(purchaseReceiptStatus(item)),
+      SalesRecordText(item.dueOn),
+      SalesRecordText(item.notes),
+      _actions(
+        DocumentOrigin.purchase(item),
+        SalesRecordAction(label: '详情', onPressed: () => _openPurchase(item)),
+      ),
     ],
   );
 
-  Widget _inventory() => _workspace(
-    child: _Inventory(
-      key: ValueKey(_revision),
+  Widget _returns(BuildContext context) =>
+      _workspace(child: _salesReturns(context));
+
+  Future<void> _openReturn(SalesReturnRead selected) async {
+    try {
+      final item = SalesReturnRead.fromJson(
+        await api.documentRequest(
+          _token,
+          ApiPath.salesReturnsRetrieve(selected.id),
+        ),
+      );
+      if (!mounted) return;
+      await showDetailSurface(
+        context,
+        buildDetail: (close) => DocumentDetailPage(
+          title: '退货单 ${item.code}',
+          close: close,
+          status: '已过账',
+          modified: item.isModified == true,
+          actions: DocumentShareButton(
+            api: api,
+            token: _token,
+            document: item,
+            onShared: _documentChanged,
+          ),
+          children: [
+            facts(
+              [
+                (
+                  '客户',
+                  customerDocumentLabel(item.customerCode, item.customerName),
+                ),
+                ('退货类型', _returnTypeLabel(item)),
+                ('入库仓库', item.warehouseName),
+                (
+                  '退货件数',
+                  '${item.lines.fold(0, (sum, line) => sum + line.quantity)}',
+                ),
+                ('退货日期', displayDate(item.postedAt)),
+                ('退货金额', '¥${item.amount}'),
+                ('经手人', item.postedByName),
+              ],
+              maxColumns: 3,
+              fullWidthField: ('整单备注', item.notes ?? ''),
+            ),
+            DetailSectionTitle('退货明细', count: item.lines.length),
+            PagedDocumentLines(
+              lines: item.lines,
+              builder: (visible) => SalesPanel(
+                child: SalesGrid(
+                  alignEnd: const {2, 3, 4},
+                  columns: const [
+                    (title: '款号 / 品名', width: 160),
+                    (title: '颜色 / 尺码', width: 110),
+                    (title: '退货件数', width: 74),
+                    (title: '单价', width: 88),
+                    (title: '小计', width: 96),
+                    (title: '明细备注', width: 145),
+                  ],
+                  rows: [
+                    for (final line in visible)
+                      [
+                        Text(
+                          [line.styleCode, line.styleName]
+                              .whereType<String>()
+                              .where((s) => s.isNotEmpty)
+                              .join(' '),
+                        ),
+                        Text(
+                          line.skuId == null
+                              ? '特殊货品'
+                              : '${line.color ?? ''} / ${line.size ?? ''}',
+                        ),
+                        Text('${line.quantity}'),
+                        SalesRecordText.currency(line.unitPrice),
+                        SalesRecordText.currency(
+                          salesLineAmount(line.unitPrice, line.quantity),
+                        ),
+                        Text(line.notes ?? ''),
+                      ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(requestFailure(error, '退货单加载失败，请重试。'))),
+        );
+      }
+    }
+  }
+
+  String _returnTypeLabel(SalesReturnRead item) =>
+      (item.returnType ?? ReturnType.regular).label;
+
+  Widget _salesReturns(BuildContext context) => RecordList<SalesReturnRead>(
+    filterRevision: _revision + widget.refreshRevision,
+    title: '退货单列表',
+    documentKind: DocumentListKind.salesReturn,
+    action: _entry(DocumentKind.returns),
+    onOpen: _openReturn,
+    detailTable: DocumentDetailTable(
+      const [
+        (title: '退货单', width: 108),
+        (title: '客户', width: 100),
+        (title: '退货类型', width: 78),
+        (title: '款号 / 品名', width: 142),
+        (title: '颜色 / 尺码', width: 94),
+        (title: '数量', width: 62),
+        (title: '单价', width: 88),
+        (title: '小计', width: 96),
+        (title: '明细备注', width: 100),
+      ],
+      (item) => [
+        for (final line in item.lines)
+          () => [
+            SalesRecordText(item.code, emphasized: true),
+            SalesRecordText(
+              customerDocumentLabel(item.customerCode, item.customerName),
+            ),
+            SalesRecordText(_returnTypeLabel(item)),
+            SalesRecordText(documentItemName(line.styleCode, line.styleName)),
+            SalesRecordText(
+              line.skuId == null ? '特殊货品' : '${line.color} / ${line.size}',
+            ),
+            SalesRecordText('${line.quantity}'),
+            SalesRecordText.currency(line.unitPrice),
+            SalesRecordText.currency(
+              salesLineAmount(line.unitPrice, line.quantity),
+            ),
+            SalesRecordText(line.notes),
+          ],
+      ],
+      numericColumns: const [
+        (title: '数量', width: 62),
+        (title: '单价', width: 88),
+        (title: '小计', width: 96),
+      ],
+    ),
+    inlineCount: true,
+    compact: true,
+    hint: '退货单号 / 客户 / 款号',
+    empty: '暂无销售退货单。',
+    salesSource: SalesListSource(
       api: api,
       token: _token,
-      initialTab: _revision == 0 ? 0 : 2,
-      action: _entry(DocumentKind.receipt),
+      path: ApiPath.salesReturnsList,
+      decode: SalesReturnRead.fromJson,
+      dateLabel: '退货日期',
+      clerkLabel: '经手人',
     ),
+    columns: const [
+      (title: '客户 / 退货单', width: 158),
+      (title: '退货类型', width: 82),
+      (title: '入库仓库 / 经手人', width: 130),
+      (title: '退货金额 / 件数', width: 126),
+      (title: '退货日期 / 状态', width: 116),
+      (title: '操作', width: 72),
+    ],
+    cells: (item) {
+      final quantity =
+          item.quantity ??
+          item.lines.fold<int>(0, (sum, line) => sum + line.quantity);
+      return [
+        RecordIdentity(
+          customerDocumentLabel(item.customerCode, item.customerName),
+          item.code,
+          annotation: item.isModified == true ? '已修改' : null,
+        ),
+        SalesRecordText(_returnTypeLabel(item)),
+        RecordIdentity(
+          item.warehouseName,
+          item.postedByName,
+          emphasized: false,
+        ),
+        RecordIdentity('¥${item.amount}', '退货 $quantity 件'),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(displayDate(item.postedAt)),
+            const SalesStatusLabel(SalesDocumentStatus.posted),
+          ],
+        ),
+        PostedDocumentActions(
+          api: api,
+          token: _token,
+          code: item.code,
+          path: ApiPath.salesReturnsRetrieve(item.id),
+          previousNotes: item.notes,
+          canEdit: item.canEditNotes,
+
+          onPressed: () => _openReturn(item),
+        ),
+      ];
+    },
   );
+
+  Widget _receipts(BuildContext context) => RecordList<ReceiptRead>(
+    filterRevision: _revision + widget.refreshRevision,
+    inlineCount: true,
+    title: '采购入库',
+    alignEnd: const {5, 6, 7, 8},
+    compact: true,
+    documentKind: DocumentListKind.receipt,
+    onOpen: _openReceipt,
+    detailTable: receiptDetailColumns(_documentPhoto),
+    action: _entry(DocumentKind.receipt),
+    hint: '入库单号 / 厂家 / 来源单号 / 仓库 / 款号',
+    empty: '暂无采购入库。可点击「新增采购入库」。',
+    salesSource: SalesListSource(
+      api: api,
+      token: _token,
+      path: ApiPath.receiptsList,
+      decode: ReceiptRead.fromJson,
+      dateLabel: '入库日期',
+    ),
+    columns: const [
+      (title: '批次', width: 138),
+      (title: '厂家', width: 122),
+      (title: '入库仓库', width: 114),
+      (title: '日期', width: 96),
+      (title: '操作人', width: 105),
+      (title: '总数', width: 74),
+      (title: '总额', width: 102),
+      (title: '已付', width: 102),
+      (title: '未付', width: 102),
+      (title: '来源单号', width: 142),
+      (title: '整单备注', width: 152),
+      (title: '操作', width: 86),
+    ],
+    cells: (item) => [
+      documentNumber(DocumentOrigin.receipt(item)),
+      SalesRecordText(item.supplierName),
+      SalesRecordText(item.warehouseName),
+      SalesRecordText(item.businessDate ?? displayDate(item.receivedAt)),
+      SalesRecordText(item.operatorName),
+      StockMovementQuantity(
+        item.quantity ?? item.lines.fold(0, (sum, line) => sum + line.quantity),
+      ),
+      SalesRecordText.currency(item.totalAmount),
+      SalesRecordText.currency(item.paidAmount),
+      SalesRecordText.currency(item.outstandingAmount),
+      SalesRecordText(item.sourceRef),
+      SalesRecordText(item.notes),
+      _actions(
+        DocumentOrigin.receipt(item),
+        SalesRecordAction(label: '详情', onPressed: () => _openReceipt(item)),
+      ),
+    ],
+  );
+
+  Future<void> _openReceipt(ReceiptRead selected) async {
+    try {
+      final item = ReceiptRead.fromJson(
+        await api.documentRequest(
+          _token,
+          ApiPath.receiptsRetrieve(selected.id),
+        ),
+      );
+      if (!mounted) return;
+      await showDetailSurface(
+        context,
+        buildDetail: (close) => DocumentDetailPage(
+          title: '入库单 ${item.code}',
+          close: close,
+          status: item.isVoid == true ? '已停用' : '已过账',
+          modified: item.isModified == true,
+          actions: DocumentActions(
+            api: api,
+            employee: employee,
+            source: DocumentOrigin.receipt(item),
+            inDetail: true,
+            onChanged: _documentChanged,
+            primaryAction: SalesRecordAction(label: '详情', onPressed: () {}),
+          ),
+          children: [
+            facts(
+              [
+                ('厂家', item.supplierName ?? '—'),
+                ('来源单号', item.sourceRef),
+                ('仓库', item.warehouseName),
+                ('入库日期', item.businessDate ?? displayDate(item.receivedAt)),
+                ('操作人', item.operatorName ?? ''),
+                (
+                  '入库件数',
+                  '${item.quantity ?? item.lines.fold<int>(0, (sum, line) => sum + line.quantity)}',
+                ),
+                ('入库金额', formatSaleMoney(salesCents(item.totalAmount))),
+                if (item.paidAmount != null)
+                  ('已付', formatSaleMoney(salesCents(item.paidAmount))),
+                if (item.outstandingAmount != null)
+                  ('未付', formatSaleMoney(salesCents(item.outstandingAmount))),
+              ],
+              maxColumns: 3,
+              fullWidthField: ('整单备注', item.notes ?? ''),
+            ),
+            DetailSectionTitle('入库明细', count: item.lines.length),
+            PagedDocumentLines(
+              lines: item.lines,
+              builder: (visible) => SalesPanel(
+                child: SalesGrid(
+                  dataRowColor: item.isVoid == true ? salesDisabledRow : null,
+                  alignEnd: const {3, 4, 5},
+                  columns: const [
+                    (title: '款号', width: 96),
+                    (title: '商品', width: 116),
+                    (title: '颜色 / 尺码', width: 96),
+                    (title: '入库量', width: 74),
+                    (title: '单价', width: 88),
+                    (title: '小计', width: 96),
+                    (title: '明细备注', width: 116),
+                  ],
+                  rows: [
+                    for (final line in visible)
+                      [
+                        Text(line.styleCode),
+                        Text(line.styleName),
+                        Text('${line.color} / ${line.size}'),
+                        Text('${line.quantity}'),
+                        SalesRecordText.currency(line.unitPrice),
+                        SalesRecordText.currency(line.lineAmount),
+                        Text(line.notes ?? ''),
+                      ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(requestFailure(error, '入库单加载失败，请重试。'))),
+        );
+      }
+    }
+  }
 
   Widget _production(BuildContext context) => _records<ProgressNoteRead>(
     title: '订单跟单记录',
-    action: _entry(DocumentKind.progress),
+    onOpen: (item) => _openProgressNote(context, item),
+    detailTable: DocumentDetailTable(
+      const [
+        (title: '订货单', width: 112),
+        (title: '款号', width: 108),
+        (title: '颜色 / 尺码', width: 96),
+        (title: '商品状态', width: 75),
+        (title: '跟单内容', width: 200),
+        (title: '记录人', width: 78),
+        (title: '记录日期', width: 100),
+      ],
+      (item) => [
+        () => [
+          SalesRecordText(item.orderCode, emphasized: true),
+          SalesRecordText(item.styleCode),
+          SalesRecordText('${item.color} / ${item.size}'),
+          SalesRecordText(item.saleStatus?.label),
+          Text(item.note, maxLines: 2, overflow: TextOverflow.ellipsis),
+          SalesRecordText(item.author),
+          SalesRecordText(displayDate(item.recordedAt)),
+        ],
+      ],
+    ),
+    action: TabletAccess.of(context)?.addNote == true
+        ? _entry(DocumentKind.progress)
+        : null,
     path: ApiPath.productionNotesList,
-    hint: '订单号 / 款号 / 跟单内容',
+    searchLabel: '关键词',
+    directory: _Directory.order,
+    hint: '输入订货单号、款号或跟单内容',
     empty: '暂无跟单记录。可按已确认订货明细新增。',
     decode: ProgressNoteRead.fromJson,
     columns: const [
-      (title: '原订货单', width: 159),
-      (title: '款号 / 色码', width: 155),
-      (title: '进度记录', width: 172),
-      (title: '记录人', width: 94),
-      (title: '日期', width: 102),
-      (title: '操作', width: 102),
+      (title: '订货单 / 款号色码', width: 172),
+      (title: '进度记录', width: 245),
+      (title: '记录人 / 日期', width: 112),
+      (title: '操作', width: 65),
     ],
     cells: (item) => [
-      Text(item.orderCode),
-      Text('${item.styleCode} · ${item.color} / ${item.size}'),
+      RecordIdentity(
+        item.orderCode,
+        [
+          '${item.styleCode} · ${item.color} / ${item.size}',
+          ?item.saleStatus?.label,
+        ].join(' · '),
+      ),
       Text(item.note, maxLines: 2, overflow: TextOverflow.ellipsis),
-      Text(item.author),
-      Text(displayDate(item.recordedAt)),
-      _details(context, '跟单详情', [
-        ('订货单', item.orderCode),
-        ('款号 / 色码', '${item.styleCode} · ${item.color} / ${item.size}'),
-        ('记录人', item.author),
-        ('记录', item.note),
-        ('整单备注', item.notes ?? ''),
-        ('明细备注', item.lineNotes ?? ''),
-      ]),
-    ],
-  );
-
-  Widget _staff(BuildContext context) => _records<StaffRead>(
-    title: '员工档案',
-    path: ApiPath.staffList,
-    hint: '员工账号 / 姓名',
-    empty: '暂无员工账号。',
-    decode: StaffRead.fromJson,
-    columns: const [
-      (title: '员工账号', width: 160),
-      (title: '姓名', width: 146),
-      (title: '状态', width: 100),
-      (title: '操作', width: 103),
-    ],
-    cells: (item) => [
-      Text(item.username),
-      Text(item.name.isEmpty ? '—' : item.name),
-      Text(item.isActive == true ? '启用' : '停用'),
-      _details(context, '员工详情', [
-        ('员工账号', item.username),
-        ('姓名', item.name),
-        ('状态', item.isActive == true ? '启用' : '停用'),
-      ]),
-    ],
-  );
-
-  Widget _settings(BuildContext context) => ListView(
-    children: [
-      if (widget.onChangePassword case final change?) ...[
-        PasswordSettingsPanel(onChange: change),
-        const SizedBox(height: 8),
-      ],
-      AppUpdatePanel(
-        beforeInstall: widget.beforeAppUpdate,
-        checkOnOpen: widget.checkForUpdateOnOpen,
+      RecordIdentity(
+        item.author,
+        displayDate(item.recordedAt),
+        emphasized: false,
       ),
-      const SizedBox(height: 9),
-      facts([
-        ('登录账号', employee.username),
-        ('会话到期', employee.expiresAt.replaceFirst('T', ' ')),
-        ('服务器地址', api.baseUrl),
-      ]),
-      const SizedBox(height: 8),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: TabletAction(
-          '复制服务器地址',
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: api.baseUrl));
-            if (context.mounted) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(const SnackBar(content: Text('已复制服务器地址')));
-            }
-          },
-          icon: Icons.copy,
+      SalesRecordAction(
+        label: '详情',
+        onPressed: () => _openProgressNote(context, item),
+      ),
+    ],
+  );
+
+  void _openProgressNote(BuildContext context, ProgressNoteRead item) =>
+      showRecordDetail(
+        context,
+        title: '跟单详情',
+        expandInWorkspace: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            facts(
+              [
+                ('订货单', item.orderCode),
+                ('款号 / 色码', '${item.styleCode} · ${item.color} / ${item.size}'),
+                ('商品状态', item.saleStatus?.label ?? '—'),
+                ('记录人', item.author),
+                ('记录日期', displayDate(item.recordedAt)),
+              ],
+              maxColumns: 2,
+              fullWidthField: ('跟单内容', item.note),
+            ),
+            if ((item.notes ?? '').isNotEmpty ||
+                (item.lineNotes ?? '').isNotEmpty) ...[
+              const SizedBox(height: 8),
+              facts([
+                if ((item.notes ?? '').isNotEmpty) ('整单备注', item.notes!),
+                if ((item.lineNotes ?? '').isNotEmpty)
+                  ('明细备注', item.lineNotes!),
+              ]),
+            ],
+          ],
         ),
-      ),
-    ],
+      );
+
+  Future<void> _editEmployee(
+    StaffManagementOptions options, {
+    StaffManagementRead? item,
+    bool focusWarehouse = false,
+  }) async {
+    final saved = await showEmployeeEditor(
+      context,
+      api: api,
+      token: _token,
+      options: options,
+      employee: item,
+      focusWarehouse: focusWarehouse,
+    );
+    if (!mounted || saved != true) return;
+    setState(() => _revision++);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(item == null ? '员工已新增。' : '员工资料已保存。')),
+    );
+  }
+
+  Future<void> _resetStaffPassword(StaffManagementRead item) async {
+    final saved = await showStaffPasswordReset(
+      context,
+      employee: item.name.isEmpty
+          ? item.username
+          : '${item.name} · ${item.username}',
+      onReset: (password) => api.resetStaffPassword(_token, item.id, password),
+    );
+    if (!mounted || saved != true) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('密码已重置，请员工使用新密码登录。')));
+  }
+
+  String _staffWarehouse(StaffManagementRead item) {
+    final warehouse = item.defaultWarehouse;
+    if (warehouse == null) return '未配置';
+    return warehouse.active == false ? '${warehouse.name}（停用）' : warehouse.name;
+  }
+
+  String _staffPositions(StaffManagementRead item) {
+    final names = [
+      for (final position in item.positions ?? const <StaffPositionOption>[])
+        position.name,
+    ]..sort();
+    return names.isEmpty ? '未分配' : names.join('、');
+  }
+
+  void _openStaffDetail(StaffManagementRead item) => showRecordDetail(
+    context,
+    title: '员工详情',
+    expandInWorkspace: true,
+    child: facts([
+      ('员工账号', item.username),
+      ('姓名', item.name),
+      ('状态', item.isActive ? '启用' : '停用'),
+      ('默认发货仓库', _staffWarehouse(item)),
+      ('岗位', _staffPositions(item)),
+    ], maxColumns: 2),
+  );
+
+  Widget _staff(BuildContext context) => FutureBuilder<StaffManagementOptions>(
+    future: _staffOptions ??= api.staffManagementOptions(_token),
+    builder: (context, snapshot) {
+      final options = snapshot.data;
+      return _records<StaffManagementRead>(
+        title: '员工管理',
+        onOpen: _openStaffDetail,
+        path: ApiPath.staffList,
+        hint: '员工账号 / 姓名',
+        empty: '暂无员工账号。',
+        decode: StaffManagementRead.fromJson,
+        action: options?.canCreate == true
+            ? TabletAction(
+                '新增员工',
+                primary: true,
+                icon: Icons.add,
+                onPressed: () => _editEmployee(options!),
+              )
+            : snapshot.hasError
+            ? TabletAction(
+                '重新加载员工操作',
+                onPressed: () => setState(
+                  () => _staffOptions = api.staffManagementOptions(_token),
+                ),
+              )
+            : null,
+        columns: const [
+          (title: '员工账号', width: 130),
+          (title: '姓名', width: 95),
+          (title: '状态', width: 62),
+          (title: '默认发货仓库', width: 140),
+          (title: '岗位', width: 150),
+          (title: '操作', width: 168),
+        ],
+        cells: (item) {
+          final canEdit =
+              options != null &&
+              (item.canChangeName == true ||
+                  item.canChangeDefaultWarehouse == true ||
+                  item.canEditPositions == true ||
+                  item.canChangeStatus == true);
+          final canResetPassword = item.canResetPassword == true;
+          return [
+            Text(item.username),
+            Text(item.name.isEmpty ? '—' : item.name),
+            SettingBadge.active(item.isActive),
+            if (options != null && item.canChangeDefaultWarehouse == true)
+              Tooltip(
+                message: '设置 ${item.username} 的默认发货仓库',
+                child: InkWell(
+                  key: ValueKey(('staff-warehouse', item.id)),
+                  onTap: () =>
+                      _editEmployee(options, item: item, focusWarehouse: true),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: kMinInteractiveDimension,
+                    ),
+                    child: Row(
+                      spacing: 6,
+                      children: [
+                        Flexible(child: Text(_staffWarehouse(item))),
+                        Text(
+                          item.defaultWarehouse == null ? '设置' : '修改',
+                          style: const TextStyle(
+                            color: salesPrimary,
+                            fontWeight: FontWeight.w600,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            else
+              Text(_staffWarehouse(item)),
+            Text(_staffPositions(item)),
+            Wrap(
+              spacing: 4,
+              children: [
+                if (canEdit)
+                  SalesRecordAction(
+                    label: '编辑员工',
+                    onPressed: () => _editEmployee(options, item: item),
+                  ),
+                if (canResetPassword)
+                  SalesRecordAction(
+                    label: '重置密码',
+                    onPressed: () => _resetStaffPassword(item),
+                  ),
+                if (!canEdit && !canResetPassword)
+                  SalesRecordAction(
+                    label: '详情',
+                    onPressed: () => _openStaffDetail(item),
+                  ),
+              ],
+            ),
+          ];
+        },
+      );
+    },
   );
 }
 
 Future<void> showOrderDetails(
   BuildContext context,
   OrderRead order, {
+  LoginResult? employee,
+  VoidCallback? onChanged,
   ErpApi? api,
   String? token,
-}) {
-  final styles = <String, List<OrderLineRead>>{};
-  for (final line in order.lines) {
-    if (line.specialName?.isNotEmpty != true) {
-      styles.putIfAbsent(line.styleCode, () => []).add(line);
-    }
-  }
-  final special = order.lines.where(
-    (line) => line.specialName?.isNotEmpty == true,
-  );
-  return showRecordDetail(
+}) async {
+  final refundPending =
+      api != null &&
+      employee != null &&
+      hasRecordedDeposit(order) &&
+      await hasPendingOrderDepositRefund(api, employee, order.id);
+  if (!context.mounted) return;
+  final exportToken = employee?.token ?? token;
+  final exportAction =
+      TabletAccess.of(context)?.production == true &&
+          api != null &&
+          exportToken != null &&
+          OrderProductionStyle.fromOrder(order).isNotEmpty
+      ? OrderProductionExportButton(api: api, token: exportToken, order: order)
+      : null;
+  return showDetailSurface(
     context,
-    title: '订货单 ${order.code}',
-    expandInWorkspace: true,
-    child: Column(
+    buildDetail: (close) => DocumentDetailPage(
+      title: '订货单 ${order.code}',
+      close: close,
+      status: order.fulfillmentStatus.label,
+      modified: order.isModified == true,
+      actions: api == null || employee == null || refundPending
+          ? exportAction
+          : DocumentActions(
+              api: api,
+              employee: employee,
+              source: DocumentOrigin.order(order),
+              inDetail: true,
+              extraDetailAction: exportAction,
+              onChanged: onChanged,
+              primaryAction: SalesRecordAction(label: '详情', onPressed: () {}),
+            ),
       children: [
         facts(
           [
-            ('客户', order.customerName),
+            (
+              '客户',
+              customerDocumentLabel(order.customerCode, order.customerName),
+            ),
             if (order.clerkName case final clerk? when clerk.isNotEmpty)
               ('店员', clerk),
-            ('交货日期', order.dueDate),
+            (
+              '交货日期',
+              order.multipleDueDates == true
+                  ? '分款交期'
+                  : order.summaryDueDate ?? order.dueDate ?? '',
+            ),
+            if (!order.lines.any((line) => line.orderType != null))
+              ('订单类型', (order.orderType ?? OrderType.regular).label),
             ('付款方式', order.paymentMethod?.label ?? '未指定'),
-            ('状态', order.fulfillmentStatus.label),
+            ('定标要求', order.labelRequirement ?? defaultLabelRequirement),
             ('订货 / 已发', '${order.ordered} / ${order.sent} 件'),
+            if (hasRecordedDeposit(order)) ...[
+              ('实收定金', formatSaleMoney(salesCents(order.depositPaidAmount))),
+              (
+                '定金收款方式',
+                PaymentMethod.fromCode(order.depositPaymentMethod)?.label ??
+                    '—',
+              ),
+              (
+                '已退定金',
+                formatSaleMoney(salesCents(order.depositRefundedAmount)),
+              ),
+              (
+                '定金余额',
+                formatSaleMoney(salesCents(order.depositRemainingAmount)),
+              ),
+            ],
+            if (order.depositPercent != null)
+              (
+                '约定首付',
+                '${order.depositPercent}% · ¥${order.depositAmount ?? '—'}',
+              ),
+            if (order.paymentTermDays != null)
+              ('付款周期', '订货日起 ${order.paymentTermDays} 天'),
+            if (order.paymentDueOn != null) ('约定付款日期', order.paymentDueOn!),
           ],
           maxColumns: 3,
           fullWidthField: ('整单备注', order.notes ?? ''),
         ),
-        for (final lines in styles.values) ...[
-          const SizedBox(height: 8),
-          _OrderSizeTable(lines: lines, api: api, token: token),
-        ],
-        if (special.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          SalesPanel(
-            child: SalesGrid(
-              compact: true,
-              columns: const [
-                (title: '特殊货品', width: 172),
-                (title: '销售价', width: 90),
-                (title: '订货', width: 60),
-                (title: '待发', width: 60),
-                (title: '明细备注', width: 150),
-              ],
-              rows: [
-                for (final line in special)
-                  [
-                    Text(line.specialName!),
-                    Text('¥${line.unitPrice}'),
-                    Text('${line.quantity}'),
-                    Text('${line.quantity - line.sent}'),
-                    Text(line.notes ?? ''),
-                  ],
-              ],
+        if (api != null &&
+            employee != null &&
+            (order.canRefundDeposit == true || refundPending))
+          Builder(
+            builder: (detailContext) => Align(
+              alignment: Alignment.centerRight,
+              child: TabletAction(
+                refundPending ? '核对退定金' : '退还定金',
+                onPressed: () async {
+                  final done = await showOrderDepositRefund(
+                    detailContext,
+                    api: api,
+                    employee: employee,
+                    order: order,
+                  );
+                  if (!detailContext.mounted) return;
+                  final pending =
+                      !done &&
+                      await hasPendingOrderDepositRefund(
+                        api,
+                        employee,
+                        order.id,
+                      );
+                  if (!detailContext.mounted ||
+                      (!done && pending == refundPending)) {
+                    return;
+                  }
+                  close();
+                  onChanged?.call();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          done
+                              ? '已登记退还定金，可重新打开订货单核对。'
+                              : pending
+                              ? '退款结果待核对，请在订单详情重试原请求。'
+                              : '请重新打开订货单核对余额。',
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
             ),
           ),
+        for (final refund
+            in order.depositRefunds ?? const <OrderDepositRefundRead>[]) ...[
+          const DetailSectionTitle('退定金记录'),
+          facts(
+            [
+              ('退还金额', formatSaleMoney(salesCents(refund.amount))),
+              (
+                '退款方式',
+                PaymentMethod.fromCode(refund.paymentMethod)?.label ??
+                    refund.paymentMethod,
+              ),
+              ('登记日期', displayDate(refund.recordedAt)),
+              ('登记人', refund.recordedByName),
+            ],
+            maxColumns: 4,
+            fullWidthField: ('退款原因', refund.reason),
+          ),
         ],
+        DetailSectionTitle('色码明细', count: order.lines.length),
+        PagedDocumentLines(
+          lines: order.lines,
+          builder: (visible) {
+            final styles = <String, List<OrderLineRead>>{};
+            for (final line in visible) {
+              if (line.specialName?.isNotEmpty != true) {
+                styles.putIfAbsent(line.styleCode, () => []).add(line);
+              }
+            }
+            final special = visible.where(
+              (line) => line.specialName?.isNotEmpty == true,
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final lines in styles.values) ...[
+                  const SizedBox(height: 8),
+                  _OrderSizeTable(
+                    lines: lines,
+                    api: api,
+                    token: token,
+                    isVoid: order.isVoid == true,
+                  ),
+                ],
+                if (special.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  SalesPanel(
+                    child: SalesGrid(
+                      dataRowColor: order.isVoid == true
+                          ? salesDisabledRow
+                          : null,
+                      compact: true,
+                      alignEnd: const {1, 2, 3},
+                      columns: const [
+                        (title: '特殊货品', width: 172),
+                        (title: '销售价', width: 90),
+                        (title: '订货', width: 60),
+                        (title: '待发', width: 60),
+                        (title: '明细备注', width: 150),
+                      ],
+                      rows: [
+                        for (final line in special)
+                          [
+                            Text(line.specialName!),
+                            Text('¥${displayOrderUnitPrice(line.unitPrice)}'),
+                            Text('${line.quantity}'),
+                            Text(
+                              '${order.isVoid == true ? 0 : line.quantity - line.sent}',
+                            ),
+                            Text(line.notes ?? ''),
+                          ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
       ],
     ),
   );
 }
 
 class _OrderSizeTable extends StatelessWidget {
-  const _OrderSizeTable({required this.lines, this.api, this.token});
+  final bool isVoid;
+  const _OrderSizeTable({
+    required this.isVoid,
+    required this.lines,
+    this.api,
+    this.token,
+  });
 
   final List<OrderLineRead> lines;
   final ErpApi? api;
@@ -809,10 +1983,12 @@ class _OrderSizeTable extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
+                if (style.orderType case final type?) Text(type.label),
               ],
             ),
           ),
           SalesGrid(
+            dataRowColor: isVoid ? salesDisabledRow : null,
             columns: [
               (title: '颜色 / 尺码', width: 100),
               for (final size in sizes) (title: size, width: 140),
@@ -827,12 +2003,45 @@ class _OrderSizeTable extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '订货 ${line.quantity} · 待发 ${line.quantity - line.sent}',
+                            '订货 ${line.quantity} · 待发 ${isVoid ? 0 : line.quantity - line.sent}',
                           ),
                           Text(
-                            '¥${line.unitPrice}',
+                            '¥${displayOrderUnitPrice(line.unitPrice)}',
                             style: const TextStyle(color: salesMuted),
                           ),
+                          if (pricingSnapshotLabel(
+                                base: line.baseUnitPrice,
+                                agreedPrice: line.agreedUnitPrice,
+                                tagName: line.customerPricingTag,
+                                customerAdjustment:
+                                    line.customerPriceAdjustment,
+                                manualAdjustment: line.unitPriceAdjustment,
+                                enteredPrice: line.enteredUnitPrice,
+                                promotion: line.usePromotionPrice == true,
+                              )
+                              case final pricing?)
+                            Text(pricing),
+                          if (line.unitDiscountAmount != null &&
+                              salesCents(line.unitDiscountAmount) !=
+                                  BigInt.zero)
+                            Text('每件优惠 ¥${line.unitDiscountAmount}'),
+                          if (line.styleDueDate != null)
+                            Text('本款交期 · ${line.styleDueDate}'),
+                          if (line.sewWashLabel != null)
+                            Text('踩洗唛 · ${line.sewWashLabel! ? '是' : '否'}'),
+                          Text(
+                            '件包 · ${line.independentPackaging == true ? '是' : '否'}',
+                          ),
+                          if (line.labelOverride != null)
+                            Text('本款定标 · ${line.labelOverride}'),
+                          if (orderMeasurementRequirements(
+                                line.sizeRequirements,
+                                line.measurementTables,
+                              )
+                              case final sizes when sizes.isNotEmpty)
+                            Text('尺寸 · $sizes'),
+                          if ((line.otherRequirements ?? '').isNotEmpty)
+                            Text('其他 · ${line.otherRequirements}'),
                           if (line.notes case final notes?
                               when notes.isNotEmpty)
                             Text(
@@ -852,256 +2061,152 @@ class _OrderSizeTable extends StatelessWidget {
   }
 }
 
-class _Analytics extends StatefulWidget {
-  const _Analytics({required this.api, required this.token});
-  final ErpApi api;
-  final String token;
-
-  @override
-  State<_Analytics> createState() => _AnalyticsState();
-}
-
-class _AnalyticsState extends State<_Analytics> {
-  late Future<SalesSummary> _data;
-
-  @override
-  void initState() {
-    super.initState();
-    _data = widget.api.summary(widget.token);
-  }
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<SalesSummary>(
-    future: _data,
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return ListView(
-          children: [
-            Text(requestFailure(snapshot.error!, '暂时无法加载统计。')),
-            TabletAction(
-              '刷新',
-              onPressed: () =>
-                  setState(() => _data = widget.api.summary(widget.token)),
-            ),
-          ],
-        );
-      }
-      final summary = snapshot.data;
-      if (summary == null) {
-        return const Center(child: CircularProgressIndicator());
-      }
-      return ListView(
-        children: [
-          LayoutBuilder(
-            builder: (context, bounds) {
-              final cols = ((bounds.maxWidth + 8) / 168).floor().clamp(1, 4);
-              final width = (bounds.maxWidth - (cols - 1) * 8) / cols;
-              return Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final (label, count) in [
-                    ('确认订货单', summary.orderCount),
-                    ('已过账发货单', summary.shipmentCount),
-                    ('订货件数', summary.ordered),
-                    ('已发件数', summary.sent),
-                  ])
-                    SizedBox(
-                      width: width,
-                      child: SalesPanel(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              label,
-                              style: const TextStyle(color: salesMuted),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              '$count',
-                              style: const TextStyle(
-                                color: salesPrimary,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 8),
-          SalesPanel(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '订货交付进度',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 10),
-                if (summary.ordered == 0)
-                  const Text(
-                    '暂无已确认订货，录入后显示交付进度。',
-                    style: TextStyle(color: salesMuted),
-                  )
-                else ...[
-                  LinearProgressIndicator(
-                    value: (summary.sent / summary.ordered).clamp(0.0, 1.0),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '已发 ${summary.sent} 件　待发 ${summary.ordered - summary.sent} 件',
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      );
-    },
-  );
-}
-
-class _Inventory extends StatefulWidget {
-  const _Inventory({
+class OrderSummaryRow extends StatelessWidget {
+  const OrderSummaryRow({
     super.key,
-    required this.api,
-    required this.token,
-    required this.initialTab,
-    required this.action,
+    required this.order,
+    required this.actions,
+    required this.onOpen,
   });
-  final ErpApi api;
-  final String token;
-  final int initialTab;
-  final Widget action;
+  final OrderRead order;
+  final Widget actions;
+  final VoidCallback onOpen;
 
   @override
-  State<_Inventory> createState() => _InventoryState();
-}
-
-class _InventoryState extends State<_Inventory> {
-  late int _tab = widget.initialTab;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      SalesTabs(
-        labels: const ['库存总览', '库存流水', '入库单'],
-        action: widget.action,
-        selected: _tab,
-        onSelect: (tab) => setState(() => _tab = tab),
-      ),
-      const SizedBox(height: 8),
-      Expanded(
-        child: switch (_tab) {
-          0 => StockList(api: widget.api, token: widget.token),
-          1 => _movements(),
-          _ => _receiptList(),
-        },
-      ),
-    ],
-  );
-
-  Widget _receiptList() => RecordList<ReceiptRead>(
-    title: '已过账入库单',
-    hint: '入库单号 / 来源单号 / 仓库',
-    empty: '暂无入库单。可点击「新增入库单」。',
-    load: (query, page) => widget.api.list(
-      token: widget.token,
-      path: ApiPath.receiptsList,
-      decode: ReceiptRead.fromJson,
-      search: query,
-      page: page,
-    ),
-    columns: const [
-      (title: '入库单号', width: 173),
-      (title: '来源单号', width: 132),
-      (title: '仓库', width: 126),
-      (title: '入库件数', width: 100),
-      (title: '入库日期', width: 100),
-      (title: '操作', width: 103),
-    ],
-    cells: (item) => [
-      Text(item.code),
-      Text(item.sourceRef),
-      Text(item.warehouseName),
-      Text('${item.lines.fold(0, (sum, line) => sum + line.quantity)}'),
-      Text(displayDate(item.receivedAt)),
-      SalesRecordAction(
-        label: '详情',
-        onPressed: () => showRecordDetail(
-          context,
-          title: '入库单 ${item.code}',
-          expandInWorkspace: true,
-          child: Column(
-            children: [
-              facts([
-                ('来源单号', item.sourceRef),
-                ('仓库', item.warehouseName),
-                ('日期', displayDate(item.receivedAt)),
-                ('整单备注', item.notes ?? ''),
-              ]),
-              const SizedBox(height: 8),
-              SalesPanel(
-                child: SalesGrid(
-                  columns: const [
-                    (title: '款号', width: 124),
-                    (title: '商品', width: 155),
-                    (title: '颜色 / 尺码', width: 119),
-                    (title: '入库量', width: 86),
-                    (title: '明细备注', width: 145),
-                  ],
-                  rows: [
-                    for (final line in item.lines)
-                      [
-                        Text(line.styleCode),
-                        Text(line.styleName),
-                        Text('${line.color} / ${line.size}'),
-                        Text('${line.quantity}'),
-                        Text(line.notes ?? ''),
-                      ],
-                  ],
-                ),
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final status = order.fulfillmentStatus;
+    final amount = order.documentAmount;
+    final secondary = text.bodySmall?.copyWith(color: salesMuted);
+    final identity = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 10,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              customerDocumentLabel(order.customerCode, order.customerName),
+              style: text.titleMedium?.copyWith(
+                color: salesInk,
+                fontWeight: FontWeight.w600,
               ),
-            ],
+            ),
+            if (order.isVoid != true) SalesStatusLabel(status),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 12,
+          runSpacing: 2,
+          children: [
+            Text(order.code, style: secondary),
+            if (order.multipleDueDates == true)
+              Text('分款交期', style: secondary)
+            else if (order.summaryDueDate ?? order.dueDate case final due?
+                when due.isNotEmpty)
+              Text('交期 $due', style: secondary),
+            if (order.isVoid == true) const DocumentStatusTag('已停用'),
+            if (order.isModified == true) const DocumentStatusTag('已修改'),
+          ],
+        ),
+      ],
+    );
+    final first = order.lines.firstOrNull;
+    final firstName =
+        order.firstStyleName ??
+        (first?.specialName?.isNotEmpty == true
+            ? first!.specialName
+            : first?.styleName);
+    final firstCode = order.firstStyleCode ?? first?.styleCode ?? '';
+    final lineCount = order.lineCount ?? order.lines.length;
+    final quantities = Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(
+          amount == null ? '—' : '¥$amount',
+          style: text.titleMedium?.copyWith(
+            color: salesInk,
+            fontWeight: FontWeight.w600,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
+        const SizedBox(height: 4),
+        Text('订 ${order.ordered} 件 · 待发 ${order.pending} 件', style: secondary),
+      ],
+    );
+    return InkWell(
+      onTap: onOpen,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: salesLine)),
+        ),
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            if (bounds.maxWidth < 410 ||
+                MediaQuery.textScalerOf(context).scale(14) > 21) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  identity,
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: quantities,
+                        ),
+                      ),
+                      actions,
+                    ],
+                  ),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(flex: 3, child: identity),
+                if (bounds.maxWidth >= 740)
+                  Expanded(
+                    flex: 2,
+                    child: lineCount == 0
+                        ? const SizedBox.shrink()
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                firstName ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.bodyMedium?.copyWith(
+                                  color: salesRailText,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                [
+                                  if (firstCode.isNotEmpty) firstCode,
+                                  '共 $lineCount 行明细',
+                                ].join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: secondary,
+                              ),
+                            ],
+                          ),
+                  ),
+                const SizedBox(width: 12),
+                quantities,
+                const SizedBox(width: 16),
+                actions,
+              ],
+            );
+          },
+        ),
       ),
-    ],
-  );
-
-  Widget _movements() => RecordList<StockMovementRead>(
-    title: '库存流水',
-    hint: '来源单据 / 仓库 / 款号 / 颜色',
-    empty: '暂无入库或发货记录。',
-    load: (query, page) => widget.api.list(
-      token: widget.token,
-      path: ApiPath.stockMovementsList,
-      decode: StockMovementRead.fromJson,
-      search: query,
-      page: page,
-    ),
-    columns: const [
-      (title: '来源单据', width: 145),
-      (title: '仓库', width: 108),
-      (title: '款号 / 色码', width: 160),
-      (title: '变动类型', width: 105),
-      (title: '数量变动', width: 91),
-      (title: '日期', width: 100),
-    ],
-    cells: (item) => [
-      Text(item.sourceRef),
-      Text(item.warehouseName),
-      Text('${item.styleCode} · ${item.color} / ${item.size}'),
-      Text(item.movementType),
-      Text(item.quantity > 0 ? '+${item.quantity}' : '${item.quantity}'),
-      Text(displayDate(item.recordedAt)),
-    ],
-  );
+    );
+  }
 }
