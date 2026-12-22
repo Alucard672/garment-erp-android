@@ -1413,6 +1413,124 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/customers/{customer_id}/portal/:
+    get:
+      operationId: customer_portal_read
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - customers
+      security:
+      - employeeBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalRead'
+          description: ''
+    post:
+      operationId: customer_portal_save
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PortalWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PortalWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PortalWrite'
+        required: true
+      security:
+      - employeeBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalRead'
+          description: ''
+        '400':
+          description: 请求校验未通过
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/customers/{customer_id}/portal/parcels/:
+    get:
+      operationId: customer_parcels_list
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+      tags:
+      - customers
+      security:
+      - employeeBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParcelPage'
+          description: ''
+    post:
+      operationId: customer_parcels_save
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParcelWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ParcelWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ParcelWrite'
+        required: true
+      security:
+      - employeeBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParcelRead'
+          description: ''
+        '400':
+          description: 请求校验未通过
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /api/v1/customers/{id}/:
     get:
       operationId: customers_retrieve
@@ -27935,6 +28053,73 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/YarnConfirmationRead'
+    ParcelPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParcelRead'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    ParcelRead:
+      type: object
+      properties:
+        shipment_id:
+          type: integer
+        code:
+          type: string
+        posted_at:
+          type: string
+          format: date-time
+        carrier:
+          type: string
+        tracking:
+          type: string
+        version:
+          type: integer
+      required:
+      - carrier
+      - code
+      - posted_at
+      - shipment_id
+      - tracking
+      - version
+    ParcelWrite:
+      type: object
+      properties:
+        shipment_id:
+          type: integer
+          minimum: 1
+        version:
+          type: integer
+          minimum: 0
+        carrier:
+          type: string
+          maxLength: 36
+        tracking:
+          oneOf:
+          - type: string
+            maxLength: 64
+            pattern: ^[A-Za-z0-9_-]+$
+          - type: string
+            maxLength: 0
+      required:
+      - carrier
+      - shipment_id
+      - tracking
+      - version
     PasswordChange:
       type: object
       properties:
@@ -28635,6 +28820,81 @@ components:
           $ref: '#/components/schemas/MaterialTypeEnum'
       required:
       - image
+    PortalGrantRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        check_code:
+          type: string
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        stock:
+          type: string
+          readOnly: true
+        orders:
+          type: boolean
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - check_code
+      - expires_at
+      - id
+      - name
+      - orders
+      - status
+      - stock
+      - updated_at
+    PortalRead:
+      type: object
+      properties:
+        ready:
+          type: boolean
+        stock_ready:
+          type: boolean
+        invite_url:
+          type: string
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalGrantRead'
+      required:
+      - grants
+      - invite_url
+      - ready
+      - stock_ready
+    PortalWrite:
+      type: object
+      properties:
+        action:
+          type: string
+          pattern: ^(invite|approve|update|revoke)$
+        request_key:
+          type: string
+          format: uuid
+        grant_id:
+          type: integer
+          minimum: 1
+        stock:
+          type: string
+          pattern: ^(off|status|exact)$
+        orders:
+          type: boolean
+      required:
+      - action
     PositionEmployee:
       type: object
       properties:

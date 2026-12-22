@@ -59,6 +59,14 @@ abstract final class ApiPath {
   static const customerStylePricesSave = '/api/v1/customer-style-prices/';
   static const customersList = '/api/v1/customers/';
   static const customersCreate = '/api/v1/customers/';
+  static String customerPortalRead(int customerId) =>
+      '/api/v1/customers/$customerId/portal/';
+  static String customerPortalSave(int customerId) =>
+      '/api/v1/customers/$customerId/portal/';
+  static String customerParcelsList(int customerId) =>
+      '/api/v1/customers/$customerId/portal/parcels/';
+  static String customerParcelsSave(int customerId) =>
+      '/api/v1/customers/$customerId/portal/parcels/';
   static String customersRetrieve(int id) => '/api/v1/customers/$id/';
   static String customersPartialUpdate(int id) => '/api/v1/customers/$id/';
   static String customersAvailabilityPartialUpdate(int id) =>
@@ -828,6 +836,209 @@ abstract interface class LifecycleDocument {
   bool? get canVoid;
   bool? get canCopy;
   bool? get canEditNotes;
+}
+
+class PortalGrantRead {
+  const PortalGrantRead({
+    required this.id,
+    required this.status,
+    required this.name,
+    required this.checkCode,
+    required this.expiresAt,
+    required this.stock,
+    required this.orders,
+    required this.updatedAt,
+  });
+
+  final int id;
+  final String status;
+  final String name;
+  final String checkCode;
+  final String expiresAt;
+  final String stock;
+  final bool orders;
+  final String updatedAt;
+
+  factory PortalGrantRead.fromJson(Map<String, dynamic> json) =>
+      PortalGrantRead(
+        id: json['id'] as int,
+        status: json['status'] as String,
+        name: json['name'] as String,
+        checkCode: json['check_code'] as String,
+        expiresAt: json['expires_at'] as String,
+        stock: json['stock'] as String,
+        orders: json['orders'] as bool,
+        updatedAt: json['updated_at'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'status': status,
+    'name': name,
+    'check_code': checkCode,
+    'expires_at': expiresAt,
+    'stock': stock,
+    'orders': orders,
+    'updated_at': updatedAt,
+  };
+}
+
+class PortalRead {
+  const PortalRead({
+    required this.ready,
+    required this.stockReady,
+    required this.inviteUrl,
+    required this.grants,
+  });
+
+  final bool ready;
+  final bool stockReady;
+  final String inviteUrl;
+  final List<PortalGrantRead> grants;
+
+  factory PortalRead.fromJson(Map<String, dynamic> json) => PortalRead(
+    ready: json['ready'] as bool,
+    stockReady: json['stock_ready'] as bool,
+    inviteUrl: json['invite_url'] as String,
+    grants: (json['grants'] as List<dynamic>)
+        .map((item) => PortalGrantRead.fromJson(item as Map<String, dynamic>))
+        .toList(growable: false),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'ready': ready,
+    'stock_ready': stockReady,
+    'invite_url': inviteUrl,
+    'grants': grants.map((item) => item.toJson()).toList(),
+  };
+}
+
+class PortalWrite {
+  const PortalWrite({
+    required this.action,
+    this.requestKey,
+    this.grantId,
+    this.stock,
+    this.orders,
+  });
+
+  final String action;
+  final String? requestKey;
+  final int? grantId;
+  final String? stock;
+  final bool? orders;
+
+  factory PortalWrite.fromJson(Map<String, dynamic> json) => PortalWrite(
+    action: json['action'] as String,
+    requestKey: json['request_key'] == null
+        ? null
+        : json['request_key'] as String,
+    grantId: json['grant_id'] == null ? null : json['grant_id'] as int,
+    stock: json['stock'] == null ? null : json['stock'] as String,
+    orders: json['orders'] == null ? null : json['orders'] as bool,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'action': action,
+    'request_key': requestKey,
+    'grant_id': grantId,
+    'stock': stock,
+    'orders': orders,
+  };
+}
+
+class ParcelRead {
+  const ParcelRead({
+    required this.shipmentId,
+    required this.code,
+    required this.postedAt,
+    required this.carrier,
+    required this.tracking,
+    required this.version,
+  });
+
+  final int shipmentId;
+  final String code;
+  final String postedAt;
+  final String carrier;
+  final String tracking;
+  final int version;
+
+  factory ParcelRead.fromJson(Map<String, dynamic> json) => ParcelRead(
+    shipmentId: json['shipment_id'] as int,
+    code: json['code'] as String,
+    postedAt: json['posted_at'] as String,
+    carrier: json['carrier'] as String,
+    tracking: json['tracking'] as String,
+    version: json['version'] as int,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'shipment_id': shipmentId,
+    'code': code,
+    'posted_at': postedAt,
+    'carrier': carrier,
+    'tracking': tracking,
+    'version': version,
+  };
+}
+
+class ParcelPage {
+  const ParcelPage({
+    required this.count,
+    this.next,
+    this.previous,
+    required this.results,
+  });
+
+  final int count;
+  final String? next;
+  final String? previous;
+  final List<ParcelRead> results;
+
+  factory ParcelPage.fromJson(Map<String, dynamic> json) => ParcelPage(
+    count: json['count'] as int,
+    next: json['next'] == null ? null : json['next'] as String,
+    previous: json['previous'] == null ? null : json['previous'] as String,
+    results: (json['results'] as List<dynamic>)
+        .map((item) => ParcelRead.fromJson(item as Map<String, dynamic>))
+        .toList(growable: false),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'count': count,
+    'next': next,
+    'previous': previous,
+    'results': results.map((item) => item.toJson()).toList(),
+  };
+}
+
+class ParcelWrite {
+  const ParcelWrite({
+    required this.shipmentId,
+    required this.version,
+    required this.carrier,
+    required this.tracking,
+  });
+
+  final int shipmentId;
+  final int version;
+  final String carrier;
+  final String tracking;
+
+  factory ParcelWrite.fromJson(Map<String, dynamic> json) => ParcelWrite(
+    shipmentId: json['shipment_id'] as int,
+    version: json['version'] as int,
+    carrier: json['carrier'] as String,
+    tracking: json['tracking'] as String,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'shipment_id': shipmentId,
+    'version': version,
+    'carrier': carrier,
+    'tracking': tracking,
+  };
 }
 
 class WorkNode {

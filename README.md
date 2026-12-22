@@ -196,3 +196,7 @@ location ^~ /android-updates/ {
 ### 平板菜单授权
 
 登录后读取能力接口的 android_menus 和 android_permissions。字段缺失时兼容旧岗位，空列表时仅保留退出登录。新版平板按已授权菜单显示入口、页签和快捷操作，业务请求携带 X-ERP-Menu 对应的 android: 菜单键。岗位变更后重新登录。旧版本需升级才能应用菜单限制。
+
+## PUKOI 朴鲤 · 客户查询
+
+客户档案 → 点击客户名称 → 微信授权。生成 30 分钟一次性二维码或复制链接，客户在微信提交后刷新，向已知联系人核对姓名和识别码，再开通库存或订单查询。每人独立邀请，可调整或解除。发货物流入口按销售单登记承运人和运单号，员工保存后客户可见。入口分别需要客户查看权限和 customer.manage_portal 或 customer.manage_parcels，岗位调整后重新登录。依赖 API 的 customer.0012_wechat_portal 和服务端域名配置，详见 API 仓库 docs/wechat-portal.md。

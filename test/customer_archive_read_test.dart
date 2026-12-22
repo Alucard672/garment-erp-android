@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:garment_erp_android/api.dart';
+import 'package:garment_erp_android/tablet_access.dart';
 import 'package:garment_erp_android/generated/api_schema.dart';
 import 'package:garment_erp_android/sales_shell.dart';
 import 'package:garment_erp_android/sales_theme.dart';
@@ -11,7 +12,7 @@ import 'package:garment_erp_android/workspace_pages.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-Future<void> _openCustomers(WidgetTester tester) async {
+Future<void> _openCustomers(WidgetTester tester, {bool portal = false}) async {
   const records = [
     {
       'id': 1,
@@ -36,6 +37,26 @@ Future<void> _openCustomers(WidgetTester tester) async {
   var firstLoad = true;
   final api = ErpApi(
     client: MockClient((request) async {
+      if (request.url.path == '/api/v1/customers/2/portal/') {
+        final write = request.method == 'POST';
+        if (write) {
+          final body = jsonDecode(request.body);
+          expect(body['action'], 'invite');
+          expect(body['request_key'], isNotEmpty);
+          expect(body.containsKey('grant_id'), isFalse);
+        }
+        return http.Response(
+          jsonEncode({
+            'ready': true,
+            'stock_ready': true,
+            'grants': [],
+            'invite_url': write
+                ? 'https://example.org/pukoi/?invite=sample'
+                : '',
+          }),
+          200,
+        );
+      }
       expect(request.method, 'GET');
       final path = request.url.path;
       final list = path == ApiPath.customersList;
@@ -63,6 +84,10 @@ Future<void> _openCustomers(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: salesTabletTheme,
+      builder: (context, child) => TabletAccess(
+        permissions: {if (portal) 'customer.manage_portal'},
+        child: child!,
+      ),
       home: SalesShell(
         section: SalesSection.customers,
         onNavigate: (_) {},
@@ -163,5 +188,19 @@ void main() {
     expect(find.text('客户详情'), findsOneWidget);
     expect(find.text('客户约定价'), findsNothing);
     expect(find.text('编辑'), findsNothing);
+  });
+
+  testWidgets('微信邀请只对有授权管理权限的员工显示，可以生成二维码', (tester) async {
+    await _openCustomers(tester, portal: true);
+    await tester.tap(find.text('青禾直播'));
+    await tester.pumpAndSettle();
+    expect(find.text('发货物流'), findsNothing);
+    expect(find.text('微信授权'), findsOneWidget);
+    await tester.tap(find.text('微信授权'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('生成邀请'));
+    await tester.pumpAndSettle();
+    expect(find.text('复制邀请链接'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

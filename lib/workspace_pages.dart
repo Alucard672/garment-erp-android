@@ -9,6 +9,7 @@ import 'basic_settings_table.dart';
 import 'document_share_image.dart';
 import 'app_update_panel.dart';
 import 'customer_archive_views.dart';
+import 'customer_portal.dart';
 import 'customer_receipts.dart';
 import 'customer_pricing.dart';
 import 'customer_price_directory.dart';
@@ -777,6 +778,12 @@ class _WorkspacePagesState extends State<WorkspacePages> {
                       onPressed: reload,
                       label: Text(requestFailure(snapshot.error!, '档案读取失败，重试')),
                     ),
+                  ),
+                if (ready && current is Customer)
+                  CustomerPortalActions(
+                    customer: current,
+                    api: api,
+                    token: _token,
                   ),
                 showFacts(current),
               ],

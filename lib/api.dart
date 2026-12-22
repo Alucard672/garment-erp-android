@@ -403,6 +403,43 @@ class ErpApi {
     );
   }
 
+  Future<PortalRead> customerPortal(
+    String token,
+    int id, [
+    PortalWrite? write,
+  ]) async => PortalRead.fromJson(
+    await _request(
+      write == null
+          ? ApiPath.customerPortalRead(id)
+          : ApiPath.customerPortalSave(id),
+      token: token,
+      method: write == null ? 'GET' : 'POST',
+      body: write?.toJson()?..removeWhere((_, value) => value == null),
+    ),
+  );
+
+  Future<ParcelPage> customerParcels(String token, int id, int page) async =>
+      ParcelPage.fromJson(
+        await _request(
+          ApiPath.customerParcelsList(id),
+          token: token,
+          page: page,
+        ),
+      );
+
+  Future<ParcelRead> saveParcel(
+    String token,
+    int id,
+    ParcelWrite write,
+  ) async => ParcelRead.fromJson(
+    await _request(
+      ApiPath.customerParcelsSave(id),
+      token: token,
+      method: 'POST',
+      body: write.toJson(),
+    ),
+  );
+
   Future<CustomerStylePricePage> customerStylePrices(
     String token, {
     int? customerId,

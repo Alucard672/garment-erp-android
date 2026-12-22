@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = yaml.safe_load((ROOT / "openapi/schema.yaml").read_text())
 COMPONENTS = SCHEMA["components"]["schemas"]
 MODELS = (
+    "PortalGrantRead", "PortalRead", "PortalWrite", "ParcelRead", "ParcelPage", "ParcelWrite",
     "WorkNode", "SampleTask", "WorkPage", "ClaimStepWrite", "StepCompletionWrite", "StepDecision",
     "BomCostSnapshot", "ReceiptReference", "PurchasedColor", "YarnReportRead",
     "CustomerStylePrice", "CustomerStylePriceRead", "CustomerStylePriceWrite", "CustomerStylePricePage",
