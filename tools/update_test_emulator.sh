@@ -6,7 +6,7 @@ sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-"$HOME/Library/Android/sdk"}}
 adb_bin=${ADB_BIN:-"$sdk/platform-tools/adb"}
 package=com.wutongpuli.garment_erp_android
 build_tools=${ANDROID_BUILD_TOOLS:-"$sdk/build-tools/36.0.0"}
-update_url=${ERP_TEST_UPDATE_URL:-https://121.43.167.158/android-updates/latest.json}
+update_url=${ERP_TEST_UPDATE_URL:-https://erp.jansknit.com/android-updates/latest.json}
 
 if (( $# > 1 )); then
   echo "Usage: $0 [SIGNED_TEST_APK]" >&2

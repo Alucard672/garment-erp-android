@@ -23450,6 +23450,12 @@ components:
         password:
           type: string
           maxLength: 256
+        new_password:
+          type: string
+          writeOnly: true
+          nullable: true
+          description: 仅首次激活时随初始密码提交。未激活时返回 password_change_required，不签发会话。
+          maxLength: 256
       required:
       - password
       - username

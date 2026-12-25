@@ -17,8 +17,12 @@ enum ErpEnvironment {
 }
 
 class ErpEnvironments {
-  static const testServerUrl = 'https://121.43.167.158';
+  static const testServerUrl = 'https://erp.jansknit.com';
+  static const testServerIpUrl = 'https://121.43.167.158';
   static const testTunnelUrl = 'http://127.0.0.1:8080';
+
+  static bool isTestServer(String url) =>
+      url == testServerUrl || url == testServerIpUrl;
 
   ErpEnvironments({
     required bool debug,
@@ -42,7 +46,7 @@ class ErpEnvironments {
         )
         .firstOrNull;
     final inferred =
-        legacy == testServerUrl || (debug && legacy == testTunnelUrl)
+        isTestServer(legacy) || (debug && legacy == testTunnelUrl)
         ? ErpEnvironment.test
         : !debug
         ? ErpEnvironment.production

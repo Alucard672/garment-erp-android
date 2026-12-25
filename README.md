@@ -13,7 +13,7 @@ flutter test
 
 模拟器用 `10.0.2.2:8001` 连接宿主机 API。真机 USB 调试可执行 `adb reverse tcp:8001 tcp:8001`，再使用 `http://127.0.0.1:8001`。
 
-登录页连续点 Logo 11 下打开环境选择。「测试环境」默认直连阿里云 `https://121.43.167.158`。构建时可用 `--dart-define=ERP_LOCAL_API_URL=...`、`ERP_TEST_API_URL`、`ERP_PRODUCTION_API_URL` 指定各环境地址。使用 `--dart-define=ERP_DEFAULT_ENV=test` 可指定首次打开的环境，可选值为 `local`、`test` 和 `production`。既有构建仍可使用 `ERP_API_URL` 指定默认服务。正式环境需要 HTTPS，正式 APK 的三个环境都只接受 HTTPS。环境选择保存在当前设备，阿里云测试服直连和旧 SSH 转发入口共用订单录入内容和待重试记录。
+登录页连续点 Logo 11 下打开环境选择。「测试环境」默认直连阿里云 `https://erp.jansknit.com`。构建时可用 `--dart-define=ERP_LOCAL_API_URL=...`、`ERP_TEST_API_URL`、`ERP_PRODUCTION_API_URL` 指定各环境地址。使用 `--dart-define=ERP_DEFAULT_ENV=test` 可指定首次打开的环境，可选值为 `local`、`test` 和 `production`。既有构建仍可使用 `ERP_API_URL` 指定默认服务。正式环境需要 HTTPS，正式 APK 的三个环境都只接受 HTTPS。环境选择保存在当前设备，阿里云测试服直连和旧 SSH 转发入口共用订单录入内容和待重试记录。
 
 安卓销售区包括货品查询、客户档案、销售订货、订货发货、已过账发货单、成衣入库、退货申请、库存总览和流水、生产跟单、数据分析、员工档案、款号与订单号查询和系统设置。平板支持新增客户、成衣入库单、选择客户和入库仓库、按款号色码直接开退单，以及按原订货明细新增跟单。有款号查看和新增权限的员工可在「货品查询」新增货品。「款式分类」必选基础款或设计款，独立于品类。历史款未分类仍可销售，可在 Web 商品中心补选。仓库档案由 Web「基础信息 → 仓库档案」维护。打开「往来管理」的客户或供应商档案，有编辑权限的员工可点「编辑」维护资料。扫码查询支持手输和键盘式扫码枪输入。
 

@@ -3038,17 +3038,29 @@ class LabelRequirements {
 }
 
 class LoginRequest {
-  const LoginRequest({required this.username, required this.password});
+  const LoginRequest({
+    required this.username,
+    required this.password,
+    this.newPassword,
+  });
 
   final String username;
   final String password;
+  final String? newPassword;
 
   factory LoginRequest.fromJson(Map<String, dynamic> json) => LoginRequest(
     username: json['username'] as String,
     password: json['password'] as String,
+    newPassword: json['new_password'] == null
+        ? null
+        : json['new_password'] as String,
   );
 
-  Map<String, dynamic> toJson() => {'username': username, 'password': password};
+  Map<String, dynamic> toJson() => {
+    'username': username,
+    'password': password,
+    'new_password': newPassword,
+  };
 }
 
 class PasswordChange {

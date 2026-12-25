@@ -11,7 +11,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 void main() {
   test('the known test server is available over HTTPS in all builds', () {
-    const testServer = 'https://121.43.167.158';
+    const testServer = 'https://erp.jansknit.com';
     final debug = ErpEnvironments(
       debug: true,
       defaultUrl: 'http://10.0.2.2:8001',
@@ -24,8 +24,17 @@ void main() {
     expect(release.urlFor(ErpEnvironment.production), isNull);
   });
 
+  test('legacy IP builds retain the test environment and drafts', () {
+    const ip = 'https://121.43.167.158';
+    final release = ErpEnvironments(debug: false, defaultUrl: ip);
+    expect(release.initial, ErpEnvironment.test);
+    final api = ErpApi(baseUrl: ip);
+    addTearDown(api.close);
+    expect(api.storageServerKey, ErpEnvironments.testTunnelUrl);
+  });
+
   test('the direct test server uses the existing tunnel storage keys', () {
-    final api = ErpApi(baseUrl: 'https://121.43.167.158');
+    final api = ErpApi(baseUrl: 'https://erp.jansknit.com');
     addTearDown(api.close);
     expect(api.storageServerKey, 'http://127.0.0.1:8080');
   });

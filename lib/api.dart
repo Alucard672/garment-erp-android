@@ -98,7 +98,7 @@ class ErpApi {
   final _legacyDocumentLists = <String>{};
   final String baseUrl;
   // The direct endpoint and the old SSH tunnel reach the same test database.
-  String get storageServerKey => baseUrl == ErpEnvironments.testServerUrl
+  String get storageServerKey => ErpEnvironments.isTestServer(baseUrl)
       ? ErpEnvironments.testTunnelUrl
       : baseUrl;
 
