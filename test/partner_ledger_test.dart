@@ -125,7 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, find.text('南街门店'));
     expect(find.text('客户账款明细'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'客户结余\s*¥9\.00')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'客户结余\s*¥9(?![\d.])')), findsOneWidget);
     expect(find.text('确认核销'), findsNothing);
     expect(find.text('实收（元）'), findsNothing);
     await _tap(tester, find.byTooltip('返回'));

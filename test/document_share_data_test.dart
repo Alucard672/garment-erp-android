@@ -209,7 +209,7 @@ void main() {
     final item = sheet.items.single;
     expect(
       (item.title, item.subtitle, item.quantityText),
-      ('M001', '棉纱', '2.500 公斤'),
+      ('M001', '棉纱', '2.5 公斤'),
     );
     expect(
       (item.styleId, item.styleCode, item.unitPrice, item.subtotal),

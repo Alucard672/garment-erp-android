@@ -115,9 +115,9 @@ void main() {
     await _openCustomers(tester);
     expect(find.textContaining('样衣收件处'), findsOneWidget);
     expect(find.textContaining('大货总仓'), findsOneWidget);
-    expect(tester.widget<Text>(find.text('-2.50')).style?.color, salesInfoInk);
+    expect(tester.widget<Text>(find.text('-2.5')).style?.color, salesInfoInk);
     expect(
-      tester.widget<Text>(find.text('+3.00')).style?.color,
+      tester.widget<Text>(find.text('+3')).style?.color,
       salesOutgoingInk,
     );
   });

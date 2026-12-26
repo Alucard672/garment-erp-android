@@ -841,7 +841,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('针织衫').hitTestable());
       await tester.pumpAndSettle();
-      _expectFreshEntry(tester, customerPrice: '20.00');
+      _expectFreshEntry(tester, customerPrice: '20');
       expect(
         tester
             .widget<StylePriceSelector>(find.byType(StylePriceSelector))
@@ -1331,7 +1331,7 @@ void main() {
       await tester.enterText(codeBox, 'S02');
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
-      _expectFreshEntry(tester, customerPrice: '68.50');
+      _expectFreshEntry(tester, customerPrice: '68.5');
       await tester.tap(
         find.descendant(
           of: find.byType(OrderQuantityPad),
@@ -1810,14 +1810,12 @@ void main() {
       );
       await tester.tap(find.byTooltip('减少 1 元'));
       await tester.pumpAndSettle();
-      expect(find.text('¥75'), findsOneWidget);
-      expect(find.text('¥75'), findsOneWidget);
+      expect(find.text('¥75'), findsNWidgets(2));
       await tester.tap(find.byTooltip('返回'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('继续编辑'));
       await tester.pumpAndSettle();
-      expect(find.text('¥75'), findsOneWidget);
-      expect(find.text('¥75'), findsOneWidget);
+      expect(find.text('¥75'), findsNWidgets(2));
       await tester.tap(find.text('取消本款'));
       await tester.pumpAndSettle();
       expect(find.text('6  件', findRichText: true), findsOneWidget);

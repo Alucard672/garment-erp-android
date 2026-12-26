@@ -164,7 +164,7 @@ void main() {
     expect(draft.salePaymentError, isNull);
     await edit.save(api, 'token', draft);
     draft.salePayments[PaymentMethod.cash] = '55.00';
-    expect(draft.salePaymentError, contains('20.00'));
+    expect(draft.salePaymentError, contains('¥20。'));
   });
 
   test('restores a legacy style and preserves the pending order price', () {

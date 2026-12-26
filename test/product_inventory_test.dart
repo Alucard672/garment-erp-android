@@ -455,8 +455,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('尺寸表（cm）'), findsOneWidget);
     expect(find.text('衣长'), findsOneWidget);
-    expect(find.text('60.00'), findsOneWidget);
-    expect(find.text('59.00'), findsOneWidget);
+    expect(find.text('60'), findsOneWidget);
+    expect(find.text('59'), findsOneWidget);
   });
 
   testWidgets('商品管理可切换到分仓库存并按颜色查询', (tester) async {

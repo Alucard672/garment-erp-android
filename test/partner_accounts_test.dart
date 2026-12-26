@@ -71,16 +71,16 @@ void main() {
         },
       ),
     );
-    _total('待收款', '1,000.10');
-    _total('客户结余', '6.20');
+    _total('待收款', '1,000.1');
+    _total('客户结余', '6.2');
     await tester.tap(find.text('下一页'));
     await tester.pumpAndSettle();
-    _total('待收款', '20.00');
-    _total('客户结余', '0.00');
+    _total('待收款', '20');
+    _total('客户结余', '0');
     await tester.enterText(find.byKey(const ValueKey('list-keyword')), 'C2');
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    _total('待收款', '0.00');
-    _total('客户结余', '6.20');
+    _total('待收款', '0');
+    _total('客户结余', '6.2');
     expect(find.text('核销'), findsNothing);
     await tester.tap(find.text('查看'));
     expect(opened, 2);
@@ -105,9 +105,9 @@ void main() {
       ),
       scale: 1.6,
     );
-    _total('应付', '12,345,679.11');
-    _total('已付', '1,234,567.90');
-    _total('未付', '11,111,111.21');
+    _total('应付', '12,345,679.1');
+    _total('已付', '1,234,567.9');
+    _total('未付', '11,111,111.2');
     for (final amount in [
       '¥12,345,678.9',
       '¥1,234,567.8',

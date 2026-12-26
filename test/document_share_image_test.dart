@@ -327,7 +327,7 @@ void main() {
         material.unitPrice,
         material.subtotal,
       ),
-      ('M-2', '纱线', '01', '2.500 公斤', '12.3460', '30.87'),
+      ('M-2', '纱线', '01', '2.5 公斤', '12.3460', '30.87'),
     );
     expect(sheets[2].totals, {'入库合计': '3 件'});
     expect(sheets[3].totals, {'退货金额': '¥11.5'});
