@@ -182,9 +182,9 @@ void main() {
       expect(find.byType(ReceiptSkuPicker), findsOneWidget);
       await tester.enterText(price, '0.10');
       await tester.pumpAndSettle();
-      expect(find.text('本款金额  ¥0.50'), findsOneWidget);
+      expect(find.text('本款金额  ¥0.5'), findsOneWidget);
       await _tap(tester, '确认添加');
-      expect(find.text('¥0.50'), findsNWidgets(returns ? 1 : 2));
+      expect(find.text('¥0.5'), findsNWidgets(returns ? 1 : 2));
       final fields = find.byWidgetPredicate(
         (w) =>
             w is TextField &&
@@ -194,20 +194,20 @@ void main() {
       await tester.enterText(fields.last, '');
       await tester.pumpAndSettle();
       expect(find.text('未填单价'), findsOneWidget);
-      expect(find.text('¥0.50'), findsNothing);
+      expect(find.text('¥0.5'), findsNothing);
       await tester.enterText(fields.last, '0');
       await tester.pumpAndSettle();
-      expect(find.text('¥0.30'), findsNWidgets(returns ? 1 : 2));
+      expect(find.text('¥0.3'), findsNWidgets(returns ? 1 : 2));
       await tester.enterText(fields.last, '16.75');
       await tester.pumpAndSettle();
-      expect(find.text('¥33.80'), findsNWidgets(returns ? 1 : 2));
+      expect(find.text('¥33.8'), findsNWidgets(returns ? 1 : 2));
       if (find.byTooltip('收起键盘').evaluate().isNotEmpty) {
         await tester.tap(find.byTooltip('收起键盘'));
         await tester.pumpAndSettle();
       }
       await tester.tap(find.byTooltip('移除该行').first);
       await tester.pumpAndSettle();
-      expect(find.text('¥33.50'), findsNWidgets(returns ? 1 : 2));
+      expect(find.text('¥33.5'), findsNWidgets(returns ? 1 : 2));
       expect(tester.takeException(), isNull);
     });
   }

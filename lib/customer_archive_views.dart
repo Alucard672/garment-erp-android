@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'display_decimal.dart';
 import 'api.dart' show RecordLoader;
 import 'basic_settings_table.dart';
 import 'customer_archive_page.dart';
@@ -95,7 +96,7 @@ class CustomerArchiveList extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
     );
     final adjustment = Text(
-      signedSalesCentsText(cents),
+      displayDecimal(signedSalesCentsText(cents)),
       style: customerAdjustmentStyle(customer.pricingAdjustment),
     );
     return [

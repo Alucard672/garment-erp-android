@@ -172,7 +172,7 @@ void main() {
         priceOnly ? '21.23' : '3',
       );
       await tester.pump();
-      expect(find.text(priceOnly ? '¥21.23' : '¥58.50'), findsOneWidget);
+      expect(find.text(priceOnly ? '¥21.2' : '¥58.5'), findsOneWidget);
       await tester.pump();
       await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
@@ -571,7 +571,7 @@ void main() {
     expect(labelInGrid('待发货'), findsOneWidget);
     expect(labelInGrid('部分发货'), findsOneWidget);
     expect(labelInGrid('已发齐'), findsOneWidget);
-    expect(labelInGrid('¥110.00'), findsNWidgets(3));
+    expect(labelInGrid('¥110'), findsNWidgets(3));
     expect(labelInGrid('未付'), findsNWidgets(3));
     final orderColors = rowColors().toSet();
     expect(orderColors, hasLength(3));
@@ -917,13 +917,13 @@ void main() {
       tester.widget<SalesGrid>(find.byType(SalesGrid).last),
       same(goodsGrid),
     );
-    expect(find.text('本单欠款  ¥53.50'), findsOneWidget);
+    expect(find.text('本单欠款  ¥53.5'), findsOneWidget);
     await tester.tap(submit);
     await tester.pumpAndSettle();
     await tester.tap(find.text('返回修改'));
     await tester.pumpAndSettle();
     expect(shipments, isEmpty);
-    expect(find.text('本单欠款  ¥53.50'), findsOneWidget);
+    expect(find.text('本单欠款  ¥53.5'), findsOneWidget);
     await tester.tap(submit);
     await tester.pumpAndSettle();
     await tester.tap(
@@ -944,7 +944,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('SH-9'), findsOneWidget);
     expect(find.text('数量'), findsOneWidget);
-    expect(find.text('¥66.00'), findsOneWidget);
+    expect(find.text('¥66'), findsOneWidget);
 
     await tester.tap(find.text('SH-9'));
     await tester.pumpAndSettle();
@@ -961,7 +961,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: facts, matching: find.text('¥66.00')),
+      find.descendant(of: facts, matching: find.text('¥66')),
       findsOneWidget,
     );
     expect(find.text('收付款'), findsOneWidget);

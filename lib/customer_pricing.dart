@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'display_decimal.dart';
 import 'api.dart';
 import 'customer_archive_page.dart';
 import 'generated/api_schema.dart';
@@ -13,7 +14,7 @@ String customerTypeName(Customer customer) => customer.pricingTagName ?? '未设
 
 String customerPriceRuleAmount(String? adjustment) {
   final cents = signedSalesCents(adjustment) ?? BigInt.zero;
-  return '${signedSalesCentsText(cents)} 元/件';
+  return '${displayDecimal(signedSalesCentsText(cents))} 元/件';
 }
 
 String customerPricingLabel(Customer customer) =>
@@ -492,15 +493,15 @@ String? pricingSnapshotLabel({
     return null;
   }
   return [
-    if (base != null) '${promotion ? '特价' : '标价'} ¥$base',
+    if (base != null) '${promotion ? '特价' : '标价'} ¥${displayDecimal(base)}',
     if (agreement)
-      '客户约定价 ¥$agreedPrice'
+      '客户约定价 ¥${displayDecimal(agreedPrice)}'
     else if (enteredPrice != null && customerPrice != null)
-      '原客户价 ¥$customerPrice'
+      '原客户价 ¥${displayDecimal(customerPrice)}'
     else if (tagName != null || tag != BigInt.zero)
-      '${tagName ?? '客户类型'} ${signedSalesCentsText(tag)}',
-    if (enteredPrice != null) '手输单价 ¥$enteredPrice',
-    if (manual != BigInt.zero) '调价 ${signedSalesCentsText(manual)}',
+      '${tagName ?? '客户类型'} ${displayDecimal(signedSalesCentsText(tag))}',
+    if (enteredPrice != null) '手输单价 ¥${displayDecimal(enteredPrice)}',
+    if (manual != BigInt.zero) '调价 ${displayDecimal(signedSalesCentsText(manual))}',
   ].join(' · ');
 }
 
@@ -558,7 +559,7 @@ class UnitPriceAdjustmentPicker extends StatelessWidget {
           children: [
             Flexible(
               child: Text(
-                compact ? amount : '调价 $amount',
+                compact ? displayDecimal(amount) : '调价 ${displayDecimal(amount)}',
                 style: salesTableCellStyle.copyWith(color: salesPrimary),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

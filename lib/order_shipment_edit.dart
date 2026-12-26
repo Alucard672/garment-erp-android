@@ -7,6 +7,7 @@ import 'design_system/templates/sale_entry_toolbar.dart';
 import 'generated/api_schema.dart';
 import 'line_note.dart';
 import 'record_pages.dart';
+import 'display_decimal.dart';
 import 'sales_amount.dart';
 import 'order_deposit.dart';
 import 'sales_theme.dart';
@@ -274,7 +275,7 @@ class _OrderShipmentEditState extends State<OrderShipmentEdit> {
                         ),
                       ),
                       ('发货仓库', widget.sale.warehouseName),
-                      ('本单货款', '¥${amount ?? '—'}'),
+                      ('本单货款', '¥${displayDecimal(amount ?? '—')}'),
                       if (deposit != null) ...[
                         ('定金抵扣', formatSaleMoney(deposit)),
                         (

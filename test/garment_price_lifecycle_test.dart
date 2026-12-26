@@ -149,21 +149,21 @@ Future<List<http.Request>> _open(
     ),
   );
   await tester.pumpAndSettle();
-  expect(find.text('¥310.75'), findsOneWidget);
+  expect(find.text('¥310.8'), findsOneWidget);
   if (copy) {
     await _tap(tester, find.byTooltip('RK-000561 单据操作'));
     await _tap(tester, find.text('复制开新单'));
   } else {
     await _tap(tester, find.text('RK-000561'));
-    expect(find.text('¥128.00'), findsOneWidget);
-    expect(find.text('¥54.75'), findsOneWidget);
+    expect(find.text('¥128'), findsOneWidget);
+    expect(find.text('¥54.8'), findsOneWidget);
     await _tap(tester, find.text('编辑'));
   }
   expect(
     tester.widgetList<TextField>(_field('采购单价')).map((w) => w.controller!.text),
     ['128.00', '18.25'],
   );
-  expect(find.text('¥310.75'), findsNWidgets(copy ? 2 : 1));
+  expect(find.text('¥310.8'), findsNWidgets(copy ? 2 : 1));
   return writes;
 }
 
@@ -190,7 +190,7 @@ void main() {
     final writes = await _open(tester);
     await _changePrice(tester, '130.6');
     expect(find.text('261.20'), findsOneWidget);
-    expect(find.text('¥315.95'), findsOneWidget);
+    expect(find.text('¥316'), findsOneWidget);
     await _tap(tester, find.text('保存'));
     expect(_body(writes.single)['lines'], [
       {..._rows[0], 'unit_price': '130.60'},
@@ -202,7 +202,7 @@ void main() {
     final writes = await _open(tester);
     await tester.enterText(_field('入库件数').first, '4');
     await tester.pumpAndSettle();
-    expect(find.text('¥566.75'), findsOneWidget);
+    expect(find.text('¥566.8'), findsOneWidget);
     await _tap(tester, find.text('保存'));
     expect(_body(writes.single)['lines'], [
       {..._rows[0], 'quantity': 4},
@@ -227,7 +227,7 @@ void main() {
     final writes = await _open(tester, retry: true);
     await _changePrice(tester, '');
     expect(find.text('未填单价'), findsOneWidget);
-    expect(find.text('¥310.75'), findsNothing);
+    expect(find.text('¥310.8'), findsNothing);
     await _tap(tester, find.text('保存'));
     expect(_body(writes.single)['lines'], [
       {..._rows[0], 'unit_price': null},
@@ -241,7 +241,7 @@ void main() {
   testWidgets('仅修改单价触发离开确认，恢复原价后返回不再询问', (tester) async {
     final writes = await _open(tester);
     await _changePrice(tester, '0.00');
-    expect(find.text('¥54.75'), findsOneWidget);
+    expect(find.text('¥54.8'), findsOneWidget);
     await _tap(tester, find.text('返回'));
     expect(find.text('放弃未保存的修改？'), findsOneWidget);
     await _tap(tester, find.text('继续编辑'));
@@ -291,7 +291,7 @@ void main() {
     await _tap(tester, find.text('现金'));
     await tester.enterText(_field('入库件数').first, '4');
     await tester.pumpAndSettle();
-    expect(find.text('¥541.50'), findsOneWidget);
+    expect(find.text('¥541.5'), findsOneWidget);
     await _tap(tester, find.text('保存'));
     final body = _body(writes.single, copy: true);
     expect(body['paid_amount'], '25.25');

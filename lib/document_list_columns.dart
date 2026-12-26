@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'display_decimal.dart';
 import 'document_share_data.dart' show customerDocumentLabel;
 import 'document_actions.dart';
 import 'document_origin.dart';
@@ -332,14 +333,14 @@ final purchaseDetailColumns = DocumentDetailTable<PurchaseOrderRead>(
           SalesRecordText(line.materialCode, emphasized: true),
           SalesRecordText(line.item),
           SalesRecordText(line.colorCode),
-          SalesRecordText('${line.quantity} ${line.unit}'),
+          SalesRecordText('${displayDecimal(line.quantity)} ${line.unit}'),
           SalesRecordText.currency(line.unitPrice),
           SalesRecordText.currency(line.subtotal),
-          SalesRecordText('${line.receivedQuantity} ${line.unit}'),
+          SalesRecordText('${displayDecimal(line.receivedQuantity)} ${line.unit}'),
           SalesRecordText(
             line.pendingQuantity == null
                 ? null
-                : '${line.pendingQuantity} ${line.unit}',
+                : '${displayDecimal(line.pendingQuantity)} ${line.unit}',
           ),
           SalesRecordText(line.notes),
           SalesRecordText(order.notes),
@@ -472,7 +473,8 @@ String? purchaseQuantities(
       .map((entry) {
         final digits = entry.value.toString().padLeft(4, '0');
         final split = digits.length - 3;
-        return '${digits.substring(0, split)}.${digits.substring(split)} ${entry.key}';
+        final amount = '${digits.substring(0, split)}.${digits.substring(split)}';
+        return '${displayDecimal(amount)} ${entry.key}';
       })
       .join(' / ');
 }

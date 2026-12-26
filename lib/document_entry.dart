@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:tdesign_flutter/tdesign_flutter.dart' as td;
+import 'display_decimal.dart';
 import 'tablet_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -1974,7 +1975,7 @@ class _DocumentEntryState extends State<_DocumentEntry> {
         ListTile(
           onTap: () => _editSpecial(line),
           title: Text(line.specialName!),
-          subtitle: Text('单价 ${line.unitPrice} 元 · ${line.quantity} 件'),
+          subtitle: Text('单价 ${displayDecimal(line.unitPrice)} 元 · ${line.quantity} 件'),
           trailing: _removeLine(() => setState(() => _specials.remove(line))),
         ),
       _specialAction(),
@@ -2624,7 +2625,7 @@ class _DocumentEntryState extends State<_DocumentEntry> {
                   SalesRecordText('${line.quantity}'),
                   InkWell(
                     onTap: () => _editSpecial(line),
-                    child: SalesRecordText(line.unitPrice),
+                    child: SalesRecordText(displayDecimal(line.unitPrice)),
                   ),
                   _lineMoney(
                     signedSalesCents(line.unitPrice) == null

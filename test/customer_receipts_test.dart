@@ -126,6 +126,6 @@ void main() {
     expect(requests.first['allocations'], [
       {'shipment_id': 10, 'amount': '15.00'},
     ]);
-    expect(find.text('收款单 RC-7 已核销 ¥15.00。'), findsOneWidget);
+    expect(find.text('收款单 RC-7 已核销 ¥15。'), findsOneWidget);
   });
 }

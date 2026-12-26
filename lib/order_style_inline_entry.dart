@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'display_decimal.dart';
 import 'api.dart';
 import 'generated/api_schema.dart';
 import 'label_requirement.dart';
@@ -454,9 +455,7 @@ class OrderStyleInlineEntryState extends State<OrderStyleInlineEntry> {
                     ),
                   );
                   String? displayPrice(String? price) =>
-                      widget.direct || price == null
-                      ? price
-                      : displayOrderUnitPrice(price);
+                      price == null ? null : displayOrderUnitPrice(price);
                   final pricing = _OrderStylePrice(
                     selector:
                         activePrices?.promotion != null && style.hasPromotion
@@ -812,7 +811,7 @@ class _OrderStylePrice extends StatelessWidget {
   );
 
   Widget _typeAdjustmentTag(BigInt delta) {
-    final money = displayOrderUnitPrice(formatSaleMoney(delta.abs()));
+    final money = formatSaleMoney(delta.abs());
     final label = '${delta.isNegative ? '优惠' : '加价'} $money';
     return Tooltip(
       message: '客户类型每件$label，已计入成交单价',
@@ -855,11 +854,11 @@ class _OrderStylePrice extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              Text(price == null ? '—' : '¥$price', style: _priceText),
+              Text(price == null ? '—' : '¥${displayDecimal(price)}', style: _priceText),
               Text(
                 base == null
                     ? '未设置售价'
-                    : '${hasAgreement ? '客户约定价' : '客户价'} ¥$base',
+                    : '${hasAgreement ? '客户约定价' : '客户价'} ¥${displayDecimal(base)}',
                 style: const TextStyle(
                   fontSize: TabletUi.tableText,
                   color: salesMuted,
@@ -911,7 +910,7 @@ class _OrderStylePrice extends StatelessWidget {
                         ? ''
                         : base == null
                         ? '—'
-                        : '¥$base',
+                        : '¥${displayDecimal(base)}',
                     labelText: '默认单价',
                     floatingLabelBehavior: FloatingLabelBehavior.always,
                     hintStyle: _priceText,

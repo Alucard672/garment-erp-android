@@ -400,7 +400,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(queries.last, {...applied, 'page': '2'});
     expect(find.text('总库存 -3'), findsOneWidget);
-    expect(find.text('¥83.00'), findsOneWidget);
+    expect(find.text('¥83'), findsOneWidget);
     expect(find.text('上架 2026-11-01'), findsOneWidget);
     await tester.tap(find.text('列表'));
     await tester.pumpAndSettle();

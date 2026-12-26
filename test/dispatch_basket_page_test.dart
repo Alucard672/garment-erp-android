@@ -306,10 +306,10 @@ void main() {
       find.descendant(of: card, matching: find.text('DH-2')),
       findsNothing,
     );
-    expect(find.text('预计 ¥828.00'), findsOneWidget);
-    expect(find.text('预计货款  ¥1,212.00'), findsOneWidget);
+    expect(find.text('预计 ¥828'), findsOneWidget);
+    expect(find.text('预计货款  ¥1,212'), findsOneWidget);
     await _tap(tester, 'basket-plus-20');
-    expect(find.text('预计 ¥986.00'), findsOneWidget);
+    expect(find.text('预计 ¥986'), findsOneWidget);
     final ship = _key('ship-customer-1');
     await tester.tap(ship);
     await tester.pump();
@@ -409,17 +409,17 @@ void main() {
     expect(find.text('-3'), findsNothing);
     expect(_key('basket-error-10'), findsOneWidget);
     expect(find.text('2 张订货单 · 3 行 · 9 件'), findsOneWidget);
-    expect(find.text('预计 ¥896.00'), findsOneWidget);
-    expect(find.text('预计 ¥316.00'), findsOneWidget);
-    expect(find.text('预计货款  ¥1,212.00'), findsOneWidget);
+    expect(find.text('预计 ¥896'), findsOneWidget);
+    expect(find.text('预计 ¥316'), findsOneWidget);
+    expect(find.text('预计货款  ¥1,212'), findsOneWidget);
     expect(_key('basket-remove-20').hitTestable(), findsOneWidget);
     final card = tester.getRect(_key('basket-customer-1'));
     expect(tester.getRect(_key('ship-1')).right, closeTo(card.right - 11, 1));
     expect(tester.getSize(_key('basket-plus-10')), const Size(48, 48));
     await _tap(tester, 'basket-plus-10');
-    expect(find.text('预计 ¥1,024.00'), findsOneWidget);
+    expect(find.text('预计 ¥1,024'), findsOneWidget);
     await _tap(tester, 'basket-minus-11');
-    expect(find.text('预计 ¥896.00'), findsOneWidget);
+    expect(find.text('预计 ¥896'), findsOneWidget);
     await _tap(tester, 'basket-quantity-10');
     final input = _key('basket-quantity-input');
     await tester.enterText(input, '7');
@@ -437,7 +437,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(basket.items[10]?.quantity, 6);
     expect(tester.widget<IconButton>(_key('basket-plus-10')).onPressed, isNull);
-    expect(find.text('预计货款  ¥1,340.00'), findsOneWidget);
+    expect(find.text('预计货款  ¥1,340'), findsOneWidget);
     final nextApi = ErpApi();
     addTearDown(nextApi.close);
     final restored = DispatchBasket.forEmployee(nextApi, _employee);
@@ -458,14 +458,14 @@ void main() {
         (line: _line(11, price: '1.02'), quantity: 1),
       ],
     );
-    expect(find.text('预计 ¥2.11'), findsOneWidget);
+    expect(find.text('预计 ¥2.1'), findsOneWidget);
     expect(
       tester.widget<IconButton>(_key('basket-minus-10')).onPressed,
       isNull,
     );
     await _tap(tester, 'basket-remove-10');
     await _tap(tester, 'basket-plus-11');
-    expect(find.text('预计 ¥2.04'), findsOneWidget);
+    expect(find.text('预计 ¥2'), findsOneWidget);
     await _tap(tester, 'basket-remove-11');
     expect(basket.items, isEmpty);
     expect(find.textContaining('配货列表为空'), findsOneWidget);
@@ -475,7 +475,7 @@ void main() {
     }
     expect(basket.items.keys, [10, 11]);
     expect(basket.items[11]?.quantity, 2);
-    expect(find.text('预计 ¥3.13'), findsOneWidget);
+    expect(find.text('预计 ¥3.1'), findsOneWidget);
     expect(find.text('撤销'), findsNothing);
   });
 
@@ -515,7 +515,7 @@ void main() {
     );
     expect(pages, isEmpty);
     await _tap(tester, 'basket-refresh-1');
-    expect(find.text('预计 ¥896.00'), findsOneWidget);
+    expect(find.text('预计 ¥896'), findsOneWidget);
     expect(find.text('-3'), findsNothing);
     expect(find.text('已失效'), findsNothing);
     expect(basket.items[10]?.quantity, 4);
@@ -526,11 +526,11 @@ void main() {
     expect(find.text('-7'), findsNothing);
     expect(find.text('已失效'), findsOneWidget);
     expect(find.text('预计货款  —'), findsOneWidget);
-    expect(find.text('预计 ¥316.00'), findsOneWidget);
+    expect(find.text('预计 ¥316'), findsOneWidget);
     expect(tester.widget<IconButton>(_key('basket-plus-11')).onPressed, isNull);
     await _tap(tester, 'basket-minus-10');
     await _tap(tester, 'basket-remove-11');
-    expect(find.text('预计 ¥178.50'), findsOneWidget);
+    expect(find.text('预计 ¥178.5'), findsOneWidget);
     expect(basket.items[10]?.quantity, 2);
     expect(basket.items[20]?.quantity, 2);
     expect(tester.takeException(), isNull);
@@ -545,11 +545,11 @@ void main() {
     expect(find.text('配货列表未更新，请重试。'), findsOneWidget);
     expect(find.text('撤销'), findsNothing);
     expect(basket.items[10]?.quantity, 4);
-    expect(find.text('预计 ¥896.00'), findsOneWidget);
+    expect(find.text('预计 ¥896'), findsOneWidget);
     prefs.fail = false;
     await _tap(tester, 'basket-remove-10');
     expect(basket.items.containsKey(10), isFalse);
-    expect(find.text('预计 ¥384.00'), findsOneWidget);
+    expect(find.text('预计 ¥384'), findsOneWidget);
   });
 
   testWidgets('大字号核单保留增删，发货互斥且原单停用时保留明细', (tester) async {

@@ -342,13 +342,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('¥110'), findsOneWidget);
-    expect(find.text('¥220.00'), findsOneWidget);
+    expect(find.text('¥220'), findsOneWidget);
     await tap(find.text('确认本款'));
     expect(updates, isEmpty);
     await tap(find.byTooltip('返回'));
     expect(find.text('120'), findsOneWidget);
     expect(find.text('110'), findsOneWidget);
-    expect(find.text('¥820.00'), findsOneWidget);
+    expect(find.text('¥820'), findsOneWidget);
     await tap(find.text('保存'));
     expect(saved, isTrue);
     final update = updates.single;

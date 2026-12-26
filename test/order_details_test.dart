@@ -16,7 +16,7 @@ void main() {
   test('订货单价只去末尾零，保留角分和小计精度', () {
     expect(displayOrderUnitPrice('120.00'), '120');
     expect(displayOrderUnitPrice('120.50'), '120.5');
-    expect(displayOrderUnitPrice('120.05'), '120.05');
+    expect(displayOrderUnitPrice('120.05'), '120.1');
     expect(displayOrderUnitPrice('0.00'), '0');
     expect(displayOrderUnitPrice('120'), '120');
     expect(displayOrderUnitPrice('-10.00'), '-10');

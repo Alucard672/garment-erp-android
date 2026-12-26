@@ -196,7 +196,7 @@ void main() {
       '4',
       '0',
     ]);
-    expect(find.text('本行小计 ¥2.51'), findsOneWidget);
+    expect(find.text('本行小计 ¥2.5'), findsOneWidget);
     await _tap(tester, find.byTooltip('展开款号'));
     await _tap(tester, find.text('68026'));
     await _tap(tester, find.byTooltip('展开成衣颜色'));
@@ -206,8 +206,8 @@ void main() {
     await tester.enterText(_field('单位'), '米');
     await _tap(tester, _field('采购数量').first);
     await _keys(tester, ['下一行', '小数点', '5', '单价', '1', '小数点', '0', '1']);
-    expect(find.text('1.25 公斤 / 0.5 米'), findsOneWidget);
-    expect(find.text('采购合计 ¥3.01'), findsOneWidget);
+    expect(find.text('1.3 公斤 / 0.5 米'), findsOneWidget);
+    expect(find.text('采购合计 ¥3'), findsOneWidget);
     expect(submitted, isEmpty);
     await _keys(tester, ['完成']);
     expect(find.byType(PurchaseNumberPad), findsNothing);
@@ -251,7 +251,7 @@ void main() {
     expect(submitted, isEmpty);
     await _tap(tester, _field('采购单价').first);
     await _keys(tester, ['1', '小数点', '2', '5', '下一行', '2', '完成']);
-    expect(find.text('¥24.25'), findsNWidgets(2));
+    expect(find.text('¥24.3'), findsNWidgets(2));
     await _tap(tester, find.text('确认入库'));
     expect(submitted, isEmpty);
     expect(find.text('请先选择厂家'), findsOneWidget);

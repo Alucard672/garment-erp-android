@@ -132,7 +132,7 @@ void main() {
         expect(tester.getTopRight(next).dx, tester.getTopRight(footer).dx - 12);
         expect(tester.widget<TextButton>(next).onPressed, isNull);
         expect(find.text('51'), findsWidgets);
-        expect(find.text('¥510.00'), findsOneWidget);
+        expect(find.text('¥510'), findsOneWidget);
         await tap(find.text('明细查询'));
         expect(requests.where((u) => u.path == linesPath), hasLength(1));
         final firstPageRequests = requests.length;

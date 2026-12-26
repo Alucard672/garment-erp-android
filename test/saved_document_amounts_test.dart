@@ -126,7 +126,7 @@ void main() {
           },
         ],
       });
-      final total = priced ? '¥42.81' : '—';
+      final total = priced ? '¥42.8' : '—';
       Finder cell(String text) => find.descendant(
         of: find.byType(SalesRecordText),
         matching: find.text(text),
@@ -138,7 +138,7 @@ void main() {
         expect(find.text(label).hitTestable(), findsOneWidget);
       }
       if (priced) {
-        for (final text in ['云间织造', '¥12.34', '¥30.47']) {
+        for (final text in ['云间织造', '¥12.3', '¥30.5']) {
           expect(cell(text).hitTestable(), findsOneWidget);
         }
       }
@@ -150,17 +150,17 @@ void main() {
           expect(find.text('入库金额'), findsOneWidget);
           expect(find.text(total), findsNWidgets(priced ? 2 : 4));
           if (priced) {
-            for (final text in ['云间织造', '¥12.34', '¥30.47']) {
+            for (final text in ['云间织造', '¥12.3', '¥30.5']) {
               expect(find.text(text), findsOneWidget);
             }
           }
         }
         expect(find.text('单价').hitTestable(), findsOneWidget);
         expect(find.text('小计').hitTestable(), findsOneWidget);
-        expect(find.text('¥0.00').hitTestable(), findsNWidgets(2));
+        expect(find.text('¥0').hitTestable(), findsNWidgets(2));
         if (priced) {
-          expect(cell('¥14.27').hitTestable(), findsOneWidget);
-          expect(cell('¥42.81').hitTestable(), findsOneWidget);
+          expect(cell('¥14.3').hitTestable(), findsOneWidget);
+          expect(cell('¥42.8').hitTestable(), findsOneWidget);
         } else {
           expect(cell('—').hitTestable(), findsNWidgets(phase == '详情' ? 2 : 4));
         }
@@ -184,10 +184,10 @@ void main() {
         {'style_name': '衣架', 'unit_price': '0.11', 'quantity': 2},
       ],
     });
-    expect(find.text('¥43.03').hitTestable(), findsOneWidget);
+    expect(find.text('¥43').hitTestable(), findsOneWidget);
     await _tap(tester, '明细查询');
     void expectRows() {
-      for (final text in ['单价', '小计', '¥14.27', '¥42.81', '¥0.11', '¥0.22']) {
+      for (final text in ['单价', '小计', '¥14.3', '¥42.8', '¥0.1', '¥0.2']) {
         expect(find.text(text).hitTestable(), findsOneWidget);
       }
     }
@@ -195,7 +195,7 @@ void main() {
     expectRows();
     await _tap(tester, '衣架');
     expect(find.text('退货单 TH-000001'), findsOneWidget);
-    expect(find.text('¥43.03'), findsOneWidget);
+    expect(find.text('¥43'), findsOneWidget);
     expectRows();
   });
 

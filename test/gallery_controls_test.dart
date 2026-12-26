@@ -92,7 +92,7 @@ void main() {
     await tester.tap(find.text('查询'));
     await tester.pumpAndSettle();
     expect(find.text('XS-001'), findsNothing);
-    expect(find.text('¥240.00'), findsOneWidget);
+    expect(find.text('¥240'), findsOneWidget);
     expect(find.text('共 1 条示例单据'), findsOneWidget);
     expect(find.text('第 1 / 1 页'), findsOneWidget);
     await tester.tap(find.text('清除'));

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'generated/api_schema.dart';
+import 'display_decimal.dart';
 import 'sales_amount.dart';
 import 'order_line_terms.dart';
 
@@ -324,7 +325,7 @@ class OrderDraft {
     if (due != null && due < BigInt.zero) return '抵扣金额超过本单应收。';
     if (due != null && paid > due) return '分项实收合计不能超过本单应收。';
     if (due != null && due - paid < recordedSettlement) {
-      return '须为已核销或转出账款保留 ¥${salesCentsText(recordedSettlement)}。';
+      return '须为已核销或转出账款保留 ¥${displayDecimal(salesCentsText(recordedSettlement))}。';
     }
     return null;
   }

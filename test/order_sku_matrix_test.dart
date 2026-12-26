@@ -155,7 +155,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, '其他要求'), '分色包装');
     await tester.pumpAndSettle();
     expect(find.text('22 件'), findsOneWidget);
-    expect(find.text('¥2,772.00'), findsOneWidget);
+    expect(find.text('¥2,772'), findsOneWidget);
     await tester.tap(field(8));
     await tester.pumpAndSettle();
     expect(find.text('雾蓝 / L'), findsOneWidget);
@@ -172,7 +172,7 @@ void main() {
     await press(tester, '下一格');
     expect(find.text('雾蓝 / XL'), findsOneWidget);
     expect(find.text('24 件'), findsOneWidget);
-    expect(find.text('¥3,024.00'), findsOneWidget);
+    expect(find.text('¥3,024'), findsOneWidget);
     await press(tester, '收起键盘');
     expect(find.text('分色包装'), findsOneWidget);
     await tester.tap(find.text('确认本款'));
@@ -195,17 +195,17 @@ void main() {
     final tag = tester.getRect(discount);
     expect(tag.left, greaterThan(price.right));
     expect(tag.center.dy, inInclusiveRange(price.top, price.bottom));
-    expect(find.text('¥253.00'), findsOneWidget);
+    expect(find.text('¥253'), findsOneWidget);
 
     final unit = find.byKey(const ValueKey('order-style-unit-price'));
     await tester.enterText(unit, '100');
     await tester.pumpAndSettle();
     expect(discount, findsNothing);
-    expect(find.text('¥202.00'), findsOneWidget);
+    expect(find.text('¥202'), findsOneWidget);
     await tester.enterText(unit, '');
     await tester.pumpAndSettle();
     expect(discount, findsOneWidget);
-    expect(find.text('¥253.00'), findsOneWidget);
+    expect(find.text('¥253'), findsOneWidget);
   });
 
   testWidgets('特价仅在主动选用时替代基础价，客户调价和手调继续叠加', (tester) async {
@@ -241,13 +241,13 @@ void main() {
     await press(tester, '2');
     await press(tester, '下一格');
     await press(tester, '1');
-    expect(find.text('¥387.00'), findsOneWidget);
+    expect(find.text('¥387'), findsOneWidget);
     await tester.tap(promo);
     await tester.pumpAndSettle();
-    expect(find.text('客户价 ¥101.25'), findsOneWidget);
+    expect(find.text('客户价 ¥101.3'), findsOneWidget);
     expect(find.text('加价 ¥3'), findsOneWidget);
-    expect(find.text('¥99.25'), findsOneWidget);
-    expect(find.text('¥297.75'), findsOneWidget);
+    expect(find.text('¥99.3'), findsOneWidget);
+    expect(find.text('¥297.8'), findsOneWidget);
     expect(find.text('下一格').hitTestable(), findsOneWidget);
     expect(field(20).hitTestable(), findsOneWidget);
     final key = find.ancestor(
@@ -260,7 +260,7 @@ void main() {
     expect(tester.getSize(key).height, greaterThanOrEqualTo(48));
     await tester.tap(regular);
     await tester.pumpAndSettle();
-    expect(find.text('¥387.00'), findsOneWidget);
+    expect(find.text('¥387'), findsOneWidget);
     await tester.tap(promo);
     await tester.pumpAndSettle();
     await tester.tap(find.text('确认本款'));
@@ -302,14 +302,14 @@ void main() {
     );
     await tester.enterText(unit, '99.30');
     await tester.pumpAndSettle();
-    expect(find.text('¥475.25'), findsOneWidget);
+    expect(find.text('¥475.3'), findsOneWidget);
     expect(find.textContaining('本次同价'), findsOneWidget);
     await tester.tap(find.byTooltip('增加 1 元'));
     await tester.pumpAndSettle();
-    expect(find.text('¥480.25'), findsOneWidget);
+    expect(find.text('¥480.3'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey(('price-mode', true))));
     await tester.pumpAndSettle();
-    expect(find.text('¥480.25'), findsOneWidget);
+    expect(find.text('¥480.3'), findsOneWidget);
     await tester.tap(find.text('确认本款'));
     expect(changed, (manual: '-3.25', enteredPrice: '99.30'));
     expect(promotion, isTrue);
@@ -339,7 +339,7 @@ void main() {
     }
     await tester.enterText(unit, '0');
     await tester.pumpAndSettle();
-    expect(find.text('¥0.00'), findsWidgets);
+    expect(find.text('¥0'), findsWidgets);
     await tester.tap(find.text('确认本款'));
     expect(prices, (manual: '0.00', enteredPrice: '0.00'));
     expect(tester.takeException(), isNull);
@@ -394,7 +394,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('需补齐售价'), findsNothing);
     expect(find.text('优惠 ¥0.5'), findsOneWidget);
-    expect(find.text('¥60.00'), findsOneWidget);
+    expect(find.text('¥60'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -427,13 +427,13 @@ void main() {
     expect(tester.widget<TextFormField>(field(4)).controller!.text, isEmpty);
     await press(tester, '3');
     expect(find.text('6 件'), findsOneWidget);
-    expect(find.text('¥115.50'), findsOneWidget);
+    expect(find.text('¥115.5'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(find.text('红 / L'), findsOneWidget);
-    expect(find.text('¥29.25'), findsNWidgets(2));
+    expect(find.text('¥29.3'), findsNWidgets(2));
     await press(tester, '+1');
-    expect(find.text('¥144.75'), findsOneWidget);
+    expect(find.text('¥144.8'), findsOneWidget);
     await press(tester, '完成');
     await tester.enterText(
       find.byKey(const ValueKey('order-style-unit-price')),
@@ -441,7 +441,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('成交单价 · 本次同价'), findsOneWidget);
-    expect(find.text('¥140.00'), findsOneWidget);
+    expect(find.text('¥140'), findsOneWidget);
     expect(find.byType(OrderQuantityPad), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -584,7 +584,7 @@ void main() {
     await tester.enterText(field(9), '2');
     await tester.pumpAndSettle();
     expect(find.text('2 件'), findsOneWidget);
-    expect(find.text('¥220.00'), findsOneWidget);
+    expect(find.text('¥220'), findsOneWidget);
     await tester.tap(find.text('确认本款'));
     await tester.tap(find.text('确认本款'));
     await tester.pumpAndSettle();
@@ -606,7 +606,7 @@ void main() {
     await tester.enterText(field(1), '3');
     await tester.enterText(field(2), '2');
     await tester.pumpAndSettle();
-    expect(find.text('¥640.00'), findsOneWidget);
+    expect(find.text('¥640'), findsOneWidget);
     await tester.tap(find.text('确认本款'));
     await tester.pumpAndSettle();
     expect(find.text('同步修改同款要求？'), findsOneWidget);

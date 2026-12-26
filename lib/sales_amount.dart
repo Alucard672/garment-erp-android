@@ -1,3 +1,5 @@
+import 'display_decimal.dart';
+
 final _pricePattern = RegExp(r'^(\d+)(?:\.(\d{1,2}))?$');
 
 BigInt? salesCents(String? value) {
@@ -41,16 +43,15 @@ String salesCentsText(BigInt cents) {
   return '${amount.substring(0, amount.length - 2)}.${amount.substring(amount.length - 2)}';
 }
 
-/// Order unit prices only. Leave input, settlement and line totals unchanged.
-String displayOrderUnitPrice(String price) =>
-    price.contains('.') ? price.replaceFirst(RegExp(r'\.?0+$'), '') : price;
+/// Read-only unit price. API and editable values retain their precision.
+String displayOrderUnitPrice(String price) => displayDecimal(price);
 
 /// Display only. API and editable amounts use ungrouped decimal strings.
 String formatSaleMoney(BigInt? cents) {
   if (cents == null) return '—';
-  final value = salesCentsText(cents);
+  final value = displayDecimal(salesCentsText(cents));
   final grouped = value.replaceAllMapped(
-    RegExp(r'\d(?=(\d{3})+\.)'),
+    RegExp(r'\d(?=(\d{3})+(?:\.|$))'),
     (match) => '${match[0]},',
   );
   return '¥$grouped';

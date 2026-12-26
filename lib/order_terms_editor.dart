@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'display_decimal.dart';
 import 'label_requirement.dart';
 import 'generated/api_schema.dart';
 import 'sales_theme.dart';
@@ -36,7 +37,7 @@ Future<OrderPaymentTerms?> editOrderPaymentTerms(
         final agreed =
             rate == null || cents == null || rate > BigInt.from(10000)
             ? '—'
-            : '¥${salesCentsText((cents * rate + BigInt.from(5000)) ~/ BigInt.from(10000))}';
+            : '¥${displayDecimal(salesCentsText((cents * rate + BigInt.from(5000)) ~/ BigInt.from(10000)))}';
         return TabletDialog(
           title: const Text('首付与付款周期'),
           content: SingleChildScrollView(
@@ -201,7 +202,7 @@ class OrderAllowancePicker extends StatelessWidget {
           children: [
             Flexible(
               child: Text(
-                compact ? value : '单价优惠 ¥$value',
+                compact ? displayDecimal(value) : '单价优惠 ¥${displayDecimal(value)}',
                 style: TextStyle(
                   color: salesPrimary,
                   fontSize: compact ? TabletUi.tableText : null,

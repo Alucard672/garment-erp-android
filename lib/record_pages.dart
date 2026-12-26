@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
+import 'display_decimal.dart';
 import 'tablet_dialog.dart';
 import 'package:tdesign_flutter/tdesign_flutter.dart' as td;
 
@@ -46,7 +47,7 @@ class SalesRecordText extends StatelessWidget {
       text == null || text.isEmpty
           ? emptyText
           : _currency
-          ? '¥$text'
+          ? '¥${displayDecimal(text)}'
           : text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
@@ -2983,7 +2984,7 @@ Widget _factField((String, String) field, double width) {
             width: math.min(108, width * .43),
             child: Text(label, style: const TextStyle(color: salesMuted)),
           ),
-          Expanded(child: Text(value.isEmpty ? '—' : value)),
+          Expanded(child: Text(value.isEmpty ? '—' : displayBusinessValue(label, value))),
         ],
       ),
     ),

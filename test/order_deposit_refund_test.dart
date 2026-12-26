@@ -116,7 +116,7 @@ void main() {
     addTearDown(api.close);
     await _open(tester, api);
     expect(find.textContaining('青禾衣舍 · DH-0023'), findsOneWidget);
-    expect(find.text('本次全额退还  ¥1,365.55'), findsOneWidget);
+    expect(find.text('本次全额退还  ¥1,365.6'), findsOneWidget);
     expect(find.text('未付'), findsNothing);
     await _tap(tester, '登记退还');
     expect(find.text('请选择实际退还方式。'), findsOneWidget);
@@ -184,7 +184,7 @@ void main() {
     expect(await hasPendingOrderDepositRefund(other, _employee, 23), isFalse);
     await _open(tester, api, order: _refunded);
     expect(find.text('核对退定金'), findsOneWidget);
-    expect(find.text('本次全额退还  ¥1,365.55'), findsOneWidget);
+    expect(find.text('本次全额退还  ¥1,365.6'), findsOneWidget);
     expect(find.textContaining('客户取消未发部分'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
     await _tap(tester, '重试原请求');

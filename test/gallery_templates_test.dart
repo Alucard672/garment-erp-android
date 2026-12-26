@@ -50,7 +50,7 @@ void main() {
         await tester.tap(find.text('切换到管理员示例'));
         await tester.pumpAndSettle();
         expect(find.text('成本'), findsOneWidget);
-        expect(find.text('¥1300.00'), findsOneWidget);
+        expect(find.text('¥1300'), findsOneWidget);
         await tester.tap(find.byTooltip('取消冻结客户及左侧列'));
         await tester.pumpAndSettle();
         expect(find.byTooltip('冻结客户及左侧列'), findsOneWidget);
@@ -75,14 +75,14 @@ void main() {
           matching: find.text(value),
         );
         expect(find.text('3  件', findRichText: true), findsOneWidget);
-        expect(receivable('¥204.00'), findsWidgets);
+        expect(receivable('¥204'), findsWidgets);
         await tester.enterText(
           find.byKey(const ValueKey(('quantity', 1))),
           '3',
         );
         await tester.pumpAndSettle();
         expect(find.text('4  件', findRichText: true), findsOneWidget);
-        expect(receivable('¥272.00'), findsWidgets);
+        expect(receivable('¥272'), findsWidgets);
         expect(find.text('单价（元）'), findsOneWidget);
         expect(find.byTooltip('调整单价'), findsNothing);
         await tester.tap(find.byKey(const ValueKey(('price-mode-row', 1))));
@@ -93,29 +93,29 @@ void main() {
           '55.75',
         );
         await tester.pumpAndSettle();
-        expect(find.text('成交单价  ¥55.75'), findsOneWidget);
+        expect(find.text('成交单价  ¥55.8'), findsOneWidget);
         await tester.enterText(
           find.byKey(const ValueKey('line-price-manual')),
           '-2',
         );
         await tester.pumpAndSettle();
-        expect(find.text('成交单价  ¥53.75'), findsOneWidget);
+        expect(find.text('成交单价  ¥53.8'), findsOneWidget);
         await tester.tap(find.text('确认单价'));
         await tester.pumpAndSettle();
-        expect(receivable('¥229.25'), findsWidgets);
+        expect(receivable('¥229.3'), findsWidgets);
         await tester.tap(find.text('返回'));
       } else {
         expect(find.text('$page · 本地样例'), findsOneWidget);
         if (page == '客户账款' || page == '供应商账款') {
           final customer = page == '客户账款';
-          final total = customer ? '¥1,550.60' : '¥2,780.00';
+          final total = customer ? '¥1,550.6' : '¥2,780';
           final name = customer ? '南街服饰' : '南街制衣';
           final query = customer ? 'kh-02' : '南街';
           expect(find.text('本页合计'), findsOneWidget);
           expect(find.textContaining(total, findRichText: true), findsWidgets);
           expect(
             find.textContaining(
-              customer ? '¥68.50' : '¥1,980.50',
+              customer ? '¥68.5' : '¥1,980.5',
               findRichText: true,
             ),
             findsWidgets,
@@ -135,7 +135,7 @@ void main() {
           expect(
             find.descendant(
               of: find.byType(DocumentDetailPage),
-              matching: find.text(customer ? '¥68.50' : '¥799.50'),
+              matching: find.text(customer ? '¥68.5' : '¥799.5'),
             ),
             findsOneWidget,
           );
@@ -151,7 +151,7 @@ void main() {
           await tester.tap(find.text('青禾衣舍'));
           await tester.pumpAndSettle();
           expect(find.text('客户详情'), findsOneWidget);
-          expect(find.text('-2.50 元/件'), findsOneWidget);
+          expect(find.text('-2.5 元/件'), findsOneWidget);
           await tester.tap(find.byTooltip('关闭'));
           await tester.pumpAndSettle();
         }
@@ -190,7 +190,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('档口').last);
           await tester.pumpAndSettle();
-          expect(find.text('每件调价 -2.50 元/件'), findsOneWidget);
+          expect(find.text('每件调价 -2.5 元/件'), findsOneWidget);
         }
         if (page == '订货同页录款') {
           expect(find.text('XXL'), findsOneWidget);
@@ -240,7 +240,7 @@ void main() {
             '63.70',
           );
           await tester.pumpAndSettle();
-          expect(find.text('¥191.10'), findsOneWidget);
+          expect(find.text('¥191.1'), findsOneWidget);
           await tester.tap(find.text('确认本款'));
           await tester.pumpAndSettle();
           expect(find.text('样例款已确认 · 3 件，可继续独立录入'), findsOneWidget);

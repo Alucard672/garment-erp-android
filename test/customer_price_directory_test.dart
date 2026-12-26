@@ -104,7 +104,7 @@ void main() {
       scale: 1.6,
     );
     expect(find.text('新建类型'), findsOneWidget);
-    expect(find.text('-3.00 元/件'), findsOneWidget);
+    expect(find.text('-3 元/件'), findsOneWidget);
     await tester.tap(find.text('停用'));
     await tester.pumpAndSettle();
     expect(find.textContaining('绑定此类型的所有客户'), findsOneWidget);

@@ -22,6 +22,7 @@ import 'login_page.dart';
 import 'login_motion.dart';
 import 'list_filter_fields.dart';
 import 'sales_fields.dart';
+import 'display_decimal.dart';
 import 'sales_amount.dart';
 import 'order_draft_form.dart';
 import 'order_line_terms.dart';
@@ -1764,7 +1765,7 @@ class _OrderWorkspaceState extends State<_OrderWorkspace> {
               ListTile(
                 title: Text(draft.customer?.name ?? '未选客户'),
                 subtitle: Text(
-                  '${draft.total} 件 · 预计金额 ${amount == null ? '—' : '¥$amount'}',
+                  '${draft.total} 件 · 预计金额 ${amount == null ? '—' : '¥${displayDecimal(amount)}'}',
                 ),
               ),
               for (final (:key, :style, :sku) in draft.selectedLines)

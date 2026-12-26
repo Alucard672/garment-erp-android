@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'design_system/components/quantity_keys.dart';
+import 'display_decimal.dart';
 import 'sales_amount.dart';
 import 'sales_theme.dart';
 
@@ -74,7 +75,7 @@ String _quantity(BigInt thousandths) {
   final fraction = text
       .substring(text.length - 3)
       .replaceFirst(RegExp(r'0+$'), '');
-  return fraction.isEmpty ? whole : '$whole.$fraction';
+  return fraction.isEmpty ? whole : displayDecimal('$whole.$fraction');
 }
 
 class PurchaseEntryTotals extends StatelessWidget {

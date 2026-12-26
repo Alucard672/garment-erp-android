@@ -61,13 +61,13 @@ void main() {
           .onPressed !=
       null;
 
-  test('金额的千分位显示保持分币精度，缺少价格不当成零', () {
+  test('金额千分位显示最多一位小数，缺少价格不当成零', () {
     expect(formatSaleMoney(null), '—');
-    expect(formatSaleMoney(BigInt.zero), '¥0.00');
-    expect(formatSaleMoney(-BigInt.from(123456789)), '¥-1,234,567.89');
+    expect(formatSaleMoney(BigInt.zero), '¥0');
+    expect(formatSaleMoney(-BigInt.from(123456789)), '¥-1,234,567.9');
     expect(
       formatSaleMoney(BigInt.parse('900719925474099199')),
-      '¥9,007,199,254,740,991.99',
+      '¥9,007,199,254,740,992',
     );
   });
 
@@ -91,17 +91,17 @@ void main() {
     final totals = find.byType(DirectSaleTotals);
     Finder amount(String value) =>
         find.descendant(of: totals, matching: find.text(value));
-    expect(amount('¥2,394.00'), findsNWidgets(2));
-    expect(amount('¥0.00'), findsOneWidget);
+    expect(amount('¥2,394'), findsNWidgets(2));
+    expect(amount('¥0'), findsOneWidget);
     await tester.enterText(cash, '123.45');
     await tester.pump();
-    expect(amount('¥123.45'), findsOneWidget);
-    expect(amount('¥2,270.55'), findsOneWidget);
-    expect(find.byTooltip('现金 · ¥123.45'), findsOneWidget);
+    expect(amount('¥123.5'), findsOneWidget);
+    expect(amount('¥2,270.6'), findsOneWidget);
+    expect(find.byTooltip('现金 · ¥123.5'), findsOneWidget);
     await tester.enterText(cash, '');
     await tester.pump();
-    expect(amount('¥0.00'), findsOneWidget);
-    expect(amount('¥2,394.00'), findsNWidgets(2));
+    expect(amount('¥0'), findsOneWidget);
+    expect(amount('¥2,394'), findsNWidgets(2));
     expect(find.byTooltip('现金 · 尚未收款'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -109,7 +109,7 @@ void main() {
   testWidgets('放大字号下修改数量和手调金额，合计应收不依赖付款方式且保留手输现金', (tester) async {
     final draft = sale()..salePayments.clear();
     await showPayment(tester, draft, scale: 1.6);
-    expect(find.text('合计应收  ¥2,394.00'), findsOneWidget);
+    expect(find.text('合计应收  ¥2,394'), findsOneWidget);
     expect(draft.salePaid, BigInt.zero);
     final cash = find.byKey(
       const ValueKey(('sale-payment', PaymentMethod.cash)),
@@ -118,12 +118,12 @@ void main() {
     await tester.pump();
     draft.quantities[1] = 3;
     await showPayment(tester, draft, scale: 1.6);
-    expect(find.text('合计应收  ¥3,591.00'), findsOneWidget);
-    expect(find.text('¥3,490.99'), findsOneWidget);
+    expect(find.text('合计应收  ¥3,591'), findsOneWidget);
+    expect(find.text('¥3,491'), findsOneWidget);
     draft.setSkuPriceAdjustment(1, '-2.00');
     await showPayment(tester, draft, scale: 1.6);
-    expect(find.text('合计应收  ¥3,585.00'), findsOneWidget);
-    expect(find.text('¥3,484.99'), findsOneWidget);
+    expect(find.text('合计应收  ¥3,585'), findsOneWidget);
+    expect(find.text('¥3,485'), findsOneWidget);
     expect(draft.salePayments, {PaymentMethod.cash: '100.01'});
     expect(find.text('现金收款'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -132,11 +132,11 @@ void main() {
   testWidgets('收款明细只核对，收齐余款仅补入已选方式且不重复收款', (tester) async {
     final draft = sale();
     await showPayment(tester, draft);
-    expect(find.text('¥2,394.00'), findsOneWidget);
-    expect(find.text('¥2,000.00'), findsOneWidget);
-    expect(find.text('¥394.00'), findsOneWidget);
-    expect(find.text('¥1,500.00'), findsOneWidget);
-    expect(find.text('¥500.00'), findsOneWidget);
+    expect(find.text('¥2,394'), findsOneWidget);
+    expect(find.text('¥2,000'), findsOneWidget);
+    expect(find.text('¥394'), findsOneWidget);
+    expect(find.text('¥1,500'), findsOneWidget);
+    expect(find.text('¥500'), findsOneWidget);
     await tester.tap(find.text('微信'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('收款明细'));
@@ -147,11 +147,11 @@ void main() {
       findsNothing,
     );
     expect(
-      find.descendant(of: dialog, matching: find.text('¥2,394.00')),
+      find.descendant(of: dialog, matching: find.text('¥2,394')),
       findsNWidgets(2),
       reason: '未核销时货款和应收相同',
     );
-    for (final amount in ['¥2,000.00', '¥394.00', '¥1,500.00', '¥500.00']) {
+    for (final amount in ['¥2,000', '¥394', '¥1,500', '¥500']) {
       expect(
         find.descendant(of: dialog, matching: find.text(amount)),
         findsOneWidget,
@@ -167,7 +167,7 @@ void main() {
       PaymentMethod.wechat: '1894.00',
     });
     expect(draft.saleOutstanding, BigInt.zero);
-    expect(find.text('¥1,894.00'), findsOneWidget);
+    expect(find.text('¥1,894'), findsOneWidget);
     expect(find.text('1894.00'), findsOneWidget);
     expect(canFill(tester), isFalse);
   });
@@ -177,7 +177,7 @@ void main() {
       ..recordedSettlement = BigInt.from(10001)
       ..recordedTransfer = BigInt.from(5002);
     await showPayment(tester, draft, scale: 1.6);
-    expect(find.text('¥344.01'), findsOneWidget);
+    expect(find.text('¥344'), findsOneWidget);
     await tester.tap(find.text('收款明细'));
     await tester.pumpAndSettle();
     expect(find.text('已核销或转出'), findsOneWidget);
@@ -209,7 +209,7 @@ void main() {
     await tester.enterText(cash, '895.00');
     await tester.pumpAndSettle();
     expect(find.text('超收'), findsOneWidget);
-    expect(find.text('¥1.00'), findsOneWidget);
+    expect(find.text('¥1'), findsOneWidget);
     expect(find.text('分项实收合计不能超过本单应收。'), findsOneWidget);
     expect(canFill(tester), isFalse);
   });
@@ -233,7 +233,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('本单欠款  ¥53.50'), findsOneWidget);
+    expect(find.text('本单欠款  ¥53.5'), findsOneWidget);
     await tester.tap(find.text('收款明细'));
     await tester.pumpAndSettle();
     final dialog = find.byType(TabletDialog);
@@ -242,7 +242,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: dialog, matching: find.text('¥53.50')),
+      find.descendant(of: dialog, matching: find.text('¥53.5')),
       findsOneWidget,
     );
     await tester.tap(find.text('关闭'));
@@ -254,7 +254,7 @@ void main() {
     expect(paid, '66.00');
     final field = find.widgetWithText(TextFormField, '实收（元）');
     expect(tester.widget<TextFormField>(field).initialValue, '66.00');
-    expect(find.text('本单欠款  ¥0.00'), findsOneWidget);
+    expect(find.text('本单欠款  ¥0'), findsOneWidget);
     expect(canFill(tester), isFalse);
   });
 

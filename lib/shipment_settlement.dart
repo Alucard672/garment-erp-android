@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'draft.dart';
 import 'design_system/components/document_totals_bar.dart';
 import 'generated/api_schema.dart';
+import 'display_decimal.dart';
 import 'sales_amount.dart';
 import 'sales_theme.dart';
 import 'tablet_dialog.dart';
@@ -793,8 +794,8 @@ class _ShipmentCustomerBalanceState extends State<ShipmentCustomerBalance> {
       if (amount == null) return Text(state.hasError ? '客户账款 —' : '客户账款读取中');
       return Text(
         amount.startsWith('-')
-            ? '客户结余 ¥${amount.substring(1)}'
-            : '客户欠款 ¥$amount',
+            ? '客户结余 ¥${displayDecimal(amount.substring(1))}'
+            : '客户欠款 ¥${displayDecimal(amount)}',
       );
     },
   );

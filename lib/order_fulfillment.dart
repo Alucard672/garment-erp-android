@@ -6,6 +6,7 @@ import 'package:tdesign_flutter/tdesign_flutter.dart' as td;
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'display_decimal.dart';
 import 'api.dart';
 import 'customer_pricing.dart';
 import 'dispatch_basket.dart';
@@ -235,7 +236,7 @@ class _RecordedSaleDetailState extends State<_RecordedSaleDetail> {
       if (shipment.paymentBreakdown case final breakdown?)
         for (final method in directSalePaymentMethods)
           if (breakdown.amountFor(method) case final amount?)
-            (method.label, '¥$amount'),
+            (method.label, '¥${displayDecimal(amount)}'),
       if (shipment.paymentBreakdown == null && shipment.paymentMethod != null)
         ('付款方式', shipment.paymentMethod!.label),
       if ((salesCents(shipment.depositAppliedAmount) ?? BigInt.zero) >
@@ -251,13 +252,13 @@ class _RecordedSaleDetailState extends State<_RecordedSaleDetail> {
           ),
         if ((shipment.depositAllocations?.length ?? 0) > 1)
           for (final row in shipment.depositAllocations!)
-            ('${row.orderCode} 抵扣', '¥${row.amount}'),
+            ('${row.orderCode} 抵扣', '¥${displayDecimal(row.amount)}'),
       ] else if (shipment.grossAmount case final gross?)
-        ('本单应收', '¥$gross'),
-      if (shipment.paidAmount case final paid?) ('发货时实收', '¥$paid'),
+        ('本单应收', '¥${displayDecimal(gross)}'),
+      if (shipment.paidAmount case final paid?) ('发货时实收', '¥${displayDecimal(paid)}'),
       if (shipment.outstandingAmount case final outstanding?)
-        ('当前待收', '¥$outstanding'),
-      if (shipment.receivableAmount case final amount?) ('发货时欠款', '¥$amount'),
+        ('当前待收', '¥${displayDecimal(outstanding)}'),
+      if (shipment.receivableAmount case final amount?) ('发货时欠款', '¥${displayDecimal(amount)}'),
     ];
     return DocumentDetailPage(
       title: '销售单 ${shipment.code}',
@@ -386,7 +387,7 @@ class _RecordedSaleDetailState extends State<_RecordedSaleDetail> {
                           : '${line.color} / ${line.size}',
                     ),
                     if (hasDiscount)
-                      SalesRecordText(line.discountPercent ?? '100'),
+                      SalesRecordText(displayDecimal(line.discountPercent ?? '100')),
                     Tooltip(
                       message:
                           pricingSnapshotLabel(

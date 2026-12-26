@@ -1,3 +1,4 @@
+import 'display_decimal.dart';
 import 'tablet_access.dart';
 import 'sample_workbench.dart';
 import 'sales_amount.dart';
@@ -1058,8 +1059,8 @@ class _WorkspacePagesState extends State<WorkspacePages> {
                         SalesRecordText(line.garmentStyleCode),
                         SalesRecordText(line.garmentColor),
                         Text(line.item),
-                        Text('${line.quantity} ${line.unit}'),
-                        Text('¥${line.unitPrice}'),
+                        Text('${displayDecimal(line.quantity)} ${line.unit}'),
+                        Text('¥${displayDecimal(line.unitPrice)}'),
                         Text(line.notes ?? ''),
                       ],
                   ],
@@ -1164,7 +1165,7 @@ class _WorkspacePagesState extends State<WorkspacePages> {
                   '${item.lines.fold(0, (sum, line) => sum + line.quantity)}',
                 ),
                 ('退货日期', displayDate(item.postedAt)),
-                ('退货金额', '¥${item.amount}'),
+                ('退货金额', '¥${displayDecimal(item.amount)}'),
                 ('经手人', item.postedByName),
               ],
               maxColumns: 3,
@@ -1304,7 +1305,7 @@ class _WorkspacePagesState extends State<WorkspacePages> {
           item.postedByName,
           emphasized: false,
         ),
-        RecordIdentity('¥${item.amount}', '退货 $quantity 件'),
+        RecordIdentity('¥${displayDecimal(item.amount)}', '退货 $quantity 件'),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1805,7 +1806,7 @@ Future<void> showOrderDetails(
             if (order.depositPercent != null)
               (
                 '约定首付',
-                '${order.depositPercent}% · ¥${order.depositAmount ?? '—'}',
+                '${displayDecimal(order.depositPercent)}% · ¥${displayDecimal(order.depositAmount ?? '—')}',
               ),
             if (order.paymentTermDays != null)
               ('付款周期', '订货日起 ${order.paymentTermDays} 天'),
@@ -2031,7 +2032,7 @@ class _OrderSizeTable extends StatelessWidget {
                           if (line.unitDiscountAmount != null &&
                               salesCents(line.unitDiscountAmount) !=
                                   BigInt.zero)
-                            Text('每件优惠 ¥${line.unitDiscountAmount}'),
+                            Text('每件优惠 ¥${displayDecimal(line.unitDiscountAmount)}'),
                           if (line.styleDueDate != null)
                             Text('本款交期 · ${line.styleDueDate}'),
                           if (line.sewWashLabel != null)
@@ -2132,7 +2133,7 @@ class OrderSummaryRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text(
-          amount == null ? '—' : '¥$amount',
+          amount == null ? '—' : '¥${displayDecimal(amount)}',
           style: text.titleMedium?.copyWith(
             color: salesInk,
             fontWeight: FontWeight.w600,

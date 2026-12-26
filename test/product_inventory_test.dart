@@ -422,7 +422,7 @@ void main() {
     await tester.tap(find.text('颜色尺码'));
     await tester.pumpAndSettle();
     expect(find.text('红色'), findsOneWidget);
-    expect(find.text('¥98.00'), findsOneWidget);
+    expect(find.text('¥98'), findsOneWidget);
     await tester.tap(find.text('红色'));
     await tester.pumpAndSettle();
     expect(movements.single.queryParameters, {'sku_id': '3', 'page': '1'});
@@ -450,7 +450,7 @@ void main() {
       find.descendant(of: ledger, matching: find.byTooltip('关闭')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('¥98.00').hitTestable(), findsOneWidget);
+    expect(find.text('¥98').hitTestable(), findsOneWidget);
     await tester.tap(find.text('尺寸表'));
     await tester.pumpAndSettle();
     expect(find.text('尺寸表（cm）'), findsOneWidget);

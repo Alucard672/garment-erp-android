@@ -85,19 +85,19 @@ void main() {
         stylePrices: [CustomerStylePrice(styleId: 8, unitPrice: '78.00')],
       );
     await _open(tester, draft);
-    expect(find.text('客户约定价 ¥78.00'), findsOneWidget);
+    expect(find.text('客户约定价 ¥78'), findsOneWidget);
     expect(find.textContaining('类型调价'), findsNothing);
     await tester.tap(special);
     await tester.pumpAndSettle();
-    expect(find.text('成交单价  ¥95.25'), findsOneWidget);
+    expect(find.text('成交单价  ¥95.3'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey(('price-mode', false))));
     await tester.enterText(unit, '69.50');
     await tester.tap(find.byTooltip('增加 1 元'));
     await tester.pumpAndSettle();
-    expect(find.text('成交单价  ¥70.50'), findsOneWidget);
+    expect(find.text('成交单价  ¥70.5'), findsOneWidget);
     await tester.tap(find.byTooltip('恢复客户价'));
     await tester.pumpAndSettle();
-    expect(find.text('成交单价  ¥79.00'), findsOneWidget);
+    expect(find.text('成交单价  ¥79'), findsOneWidget);
     await _tap(tester, '确认单价');
     expect(draft.estimatedAmount, '237.00');
     expect(draft.orderItems.single.enteredUnitPrice, isNull);
@@ -109,14 +109,14 @@ void main() {
       ..recordedCustomerPriceAdjustments[42] = '0.00'
       ..editPrices[42] = '120.00';
     await _open(tester, draft);
-    expect(find.text('客户价 ¥120.00'), findsOneWidget);
+    expect(find.text('客户价 ¥120'), findsOneWidget);
     await tester.enterText(unit, '100');
     await tester.pumpAndSettle();
-    expect(find.text('成交单价  ¥100.00'), findsOneWidget);
+    expect(find.text('成交单价  ¥100'), findsOneWidget);
     expect(find.text('-20.00'), findsNothing);
     await tester.tap(find.byTooltip('增加 1 元'));
     await tester.pumpAndSettle();
-    expect(find.text('成交单价  ¥101.00'), findsOneWidget);
+    expect(find.text('成交单价  ¥101'), findsOneWidget);
     await _tap(tester, '确认单价');
     expect(draft.estimatedAmount, '303.00');
     for (final row in [draft.orderItems.single, draft.saleItems.single]) {
@@ -129,10 +129,10 @@ void main() {
     expect(find.text('1.00'), findsOneWidget);
     await tester.tap(find.byTooltip('减少 1 元'));
     await tester.pumpAndSettle();
-    expect(find.text('成交单价  ¥100.00'), findsOneWidget);
+    expect(find.text('成交单价  ¥100'), findsOneWidget);
     await tester.tap(find.byTooltip('恢复客户价'));
     await tester.pumpAndSettle();
-    expect(find.text('成交单价  ¥120.00'), findsOneWidget);
+    expect(find.text('成交单价  ¥120'), findsOneWidget);
     await _tap(tester, '取消');
     expect(draft.estimatedAmount, '303.00');
   });
@@ -145,16 +145,16 @@ void main() {
       ..editPrices[42] = '120.50'
       ..setSkuPriceAdjustment(42, '-3.50');
     await _open(tester, draft);
-    expect(find.text('客户价 ¥119.25'), findsOneWidget);
-    expect(find.text('成交单价  ¥115.75'), findsOneWidget);
+    expect(find.text('客户价 ¥119.3'), findsOneWidget);
+    expect(find.text('成交单价  ¥115.8'), findsOneWidget);
     await tester.enterText(unit, '96.10');
     await tester.pumpAndSettle();
     expect(find.text('-3.50'), findsOneWidget);
     await tester.tap(special);
     await tester.pumpAndSettle();
-    expect(find.text('客户价 ¥97.00'), findsOneWidget);
+    expect(find.text('客户价 ¥97'), findsOneWidget);
     expect(find.text('-3.50'), findsOneWidget);
-    expect(find.text('成交单价  ¥92.60'), findsOneWidget);
+    expect(find.text('成交单价  ¥92.6'), findsOneWidget);
     expect(draft.skuPriceAdjustments[42], '-3.50');
     await _tap(tester, '确认单价');
     final item = draft.orderItems.single;
@@ -170,7 +170,7 @@ void main() {
   testWidgets('直输零元替换历史折扣，草稿恢复和销售订货核价一致', (tester) async {
     final draft = _draft()..skuDiscounts[42] = '80.00';
     await _open(tester, draft);
-    expect(find.text('成交单价  ¥104.80'), findsOneWidget);
+    expect(find.text('成交单价  ¥104.8'), findsOneWidget);
     await tester.enterText(unit, '0');
     await tester.pumpAndSettle();
     await _tap(tester, '确认单价');
@@ -206,7 +206,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(manual, '2.50');
     await tester.pumpAndSettle();
-    expect(find.text('成交单价  ¥92.50'), findsOneWidget);
+    expect(find.text('成交单价  ¥92.5'), findsOneWidget);
     await _tap(tester, '取消');
     expect(draft.orderItems.single.expectedUnitPrice, '122.00');
     expect(tester.takeException(), isNull);

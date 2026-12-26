@@ -130,7 +130,7 @@ void main() {
       expect(_editable(tester, manual).controller.text, isEmpty);
       await tester.enterText(manual, '-2.50');
       await tester.pumpAndSettle();
-      expect(find.text('¥116.35'), findsOneWidget);
+      expect(find.text('¥116.4'), findsOneWidget);
       expect(_editable(tester, target).controller.text, '118.85');
       expect(tester.takeException(), isNull);
     });
@@ -145,7 +145,7 @@ void main() {
       await _resizeIme(tester, field, 270);
       tester.testTextInput.enterText('-2.50');
       await tester.pumpAndSettle();
-      expect(find.text(direct ? '¥125.50' : '¥125.5'), findsOneWidget);
+      expect(find.text(direct ? '¥125.5' : '¥125.5'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       await tester.pumpAndSettle();
       expect(_editable(tester, field).controller.selection.extentOffset, 4);
@@ -159,7 +159,7 @@ void main() {
       await _resizeIme(tester, field, 0);
       tester.testTextInput.enterText('3.00');
       await tester.pumpAndSettle();
-      expect(find.text(direct ? '¥131.00' : '¥131'), findsOneWidget);
+      expect(find.text(direct ? '¥131' : '¥131'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

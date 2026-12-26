@@ -250,7 +250,7 @@ void main() {
     await _press(tester, '微信');
     await tester.enterText(find.byKey(_notes), '分次支付');
     await tester.pumpAndSettle();
-    expect(find.text('登记后未付 ¥250.10'), findsOneWidget);
+    expect(find.text('登记后未付 ¥250.1'), findsOneWidget);
     await _press(tester, '核对付款');
     expect(ledger.writes, isEmpty);
     await _press(tester, '确认登记');
@@ -277,7 +277,7 @@ void main() {
     expect(find.text('CG-000317'), findsWidgets);
     await _tap(tester, find.byTooltip('返回'));
     expect(find.text('锦禾'), findsOneWidget);
-    expect(find.text('¥0.00'), findsOneWidget);
+    expect(find.text('¥0'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

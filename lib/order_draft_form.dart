@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'display_decimal.dart';
 import 'draft.dart';
 import 'order_line_terms.dart';
 import 'customer_pricing.dart';
@@ -241,7 +242,7 @@ class OrderDraftForm extends StatelessWidget {
       compact: true,
       value: [
         if (draft.depositPercent != null)
-          '${draft.depositPercent}% · ¥${draft.estimatedDeposit ?? '—'}',
+          '${displayDecimal(draft.depositPercent)}% · ¥${displayDecimal(draft.estimatedDeposit ?? '—')}',
         if (draft.paymentTermDays != null) '${draft.paymentTermDays}天',
         if (draft.depositPercent == null && draft.paymentTermDays == null)
           '未约定',
@@ -509,7 +510,7 @@ class OrderDraftForm extends StatelessWidget {
                       else
                         const Text('—'),
                       Text(
-                        '¥${formatSalesDocumentAmount([(unitPrice: line.unitPrice, quantity: line.quantity)])}',
+                        '¥${displayDecimal(formatSalesDocumentAmount([(unitPrice: line.unitPrice, quantity: line.quantity)]))}',
                       ),
                       _specialActions(index),
                     ],
@@ -729,7 +730,7 @@ class OrderDraftForm extends StatelessWidget {
         rows.add(_specialSkuCells(index, specialIndex, subtotal));
       } else if (items[slot?.lineKey] case final line?) {
         price = draft.netUnitPrice(line.style, line.sku, lineKey: line.key);
-        if (!direct && price != null) price = displayOrderUnitPrice(price);
+        if (price != null) price = displayDecimal(price);
         subtotal = draft.lineAmount(line.style, line.sku, lineKey: line.key);
         rowKeys.add(ValueKey(line.key));
         rows.add(
@@ -792,8 +793,8 @@ class OrderDraftForm extends StatelessWidget {
       const SizedBox.shrink(),
       const SizedBox.shrink(),
       Text('${line.quantity}'),
-      Text(direct ? price : displayOrderUnitPrice(price)),
-      Text(subtotal ?? '—', style: _subtotalStyle),
+      Text(displayDecimal(price)),
+      Text(displayDecimal(subtotal ?? '—'), style: _subtotalStyle),
       if (!direct) ...[const Text('—'), const Text('—')],
       Text(line.notes ?? ''),
       _SaleLineMenu(
@@ -976,8 +977,8 @@ class OrderDraftForm extends StatelessWidget {
           ),
         )
       else
-        Text(price ?? '未设置', style: salesTableCellStyle),
-      Text(subtotal ?? '—', style: _subtotalStyle),
+        Text(displayDecimal(price ?? '未设置'), style: salesTableCellStyle),
+      Text(displayDecimal(subtotal ?? '—'), style: _subtotalStyle),
       if (!direct) ...[
         styleFlag('踩洗唛', terms?.sewWashLabel == true),
         styleFlag(

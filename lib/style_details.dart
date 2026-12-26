@@ -1,3 +1,4 @@
+import 'display_decimal.dart';
 import 'tablet_access.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -797,9 +798,7 @@ class _Fields extends StatelessWidget {
   );
 }
 
-String _grams(String value) => value.contains('.')
-    ? value.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '')
-    : value;
+String _grams(String value) => displayDecimal(value);
 
 String? _nonEmpty(String? value) =>
     value?.trim().isNotEmpty == true ? value : null;
@@ -821,7 +820,7 @@ Widget _skuTable(StyleDetail style, ValueChanged<Sku> onOpen) {
             for (final (i, value) in [
               sku.color,
               sku.size,
-              sku.wholesalePrice == null ? '—' : '¥${sku.wholesalePrice}',
+              sku.wholesalePrice == null ? '—' : '¥${displayDecimal(sku.wholesalePrice)}',
             ].indexed)
               InkWell(
                 onTap: () => onOpen(sku),
@@ -990,7 +989,9 @@ Widget _table(
               editableCell(rowIndex, index)
             else
               Text(
-                value?.isNotEmpty == true ? value! : '—',
+                value?.isNotEmpty == true
+                    ? (numeric.contains(index) ? displayDecimal(value) : value!)
+                    : '—',
                 style: numeric.contains(index)
                     ? const TextStyle(
                         fontFeatures: [FontFeature.tabularFigures()],

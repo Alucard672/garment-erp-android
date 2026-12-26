@@ -109,9 +109,9 @@ void main() {
     _total('已付', '1,234,567.90');
     _total('未付', '11,111,111.21');
     for (final amount in [
-      '¥12,345,678.91',
-      '¥1,234,567.80',
-      '¥11,111,111.11',
+      '¥12,345,678.9',
+      '¥1,234,567.8',
+      '¥11,111,111.1',
     ]) {
       final text = find.text(amount).hitTestable();
       expect(text, findsOneWidget);
@@ -151,9 +151,9 @@ void main() {
       ),
     ]) {
       await _show(tester, list);
-      expect(find.text('¥8.80'), findsOneWidget);
+      expect(find.text('¥8.8'), findsOneWidget);
       expect(find.text('—'), findsWidgets);
-      expect(find.text('¥0.00'), findsNothing);
+      expect(find.text('¥0'), findsNothing);
       expect(find.text('本页合计'), findsNothing);
     }
   });

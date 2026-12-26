@@ -133,7 +133,7 @@ void main() {
 
     await _tap(tester, find.text('青禾门店'));
     await _tap(tester, find.text('FH-12'));
-    expect(find.text('核销合计 ¥70.00'), findsOneWidget);
+    expect(find.text('核销合计 ¥70'), findsOneWidget);
     await _tap(tester, find.byTooltip('返回'));
     await _tap(tester, find.text('继续编辑'));
     expect(
@@ -156,7 +156,7 @@ void main() {
     expect(find.text('客户账款明细'), findsNothing);
     expect(find.text('青禾门店'), findsNothing);
     expect(find.text('南街门店'), findsOneWidget);
-    expect(find.text('收款单 SK-31 已核销 ¥70.00。'), findsOneWidget);
+    expect(find.text('收款单 SK-31 已核销 ¥70。'), findsOneWidget);
   });
 
   testWidgets('开单内加入本单只回填选中的核销额，不单独登记收款', (tester) async {
@@ -184,7 +184,7 @@ void main() {
     await _tap(tester, find.text('选择旧单'));
     expect(find.text('实收（元）'), findsNothing);
     await _tap(tester, find.text('FH-12'));
-    expect(find.text('并入本单 ¥70.00'), findsOneWidget);
+    expect(find.text('并入本单 ¥70'), findsOneWidget);
     await _tap(tester, find.text('加入本单'));
     expect(selected!.single.shipmentId, 12);
     expect(selected!.single.amount, '70.00');

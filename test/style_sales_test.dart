@@ -108,8 +108,8 @@ void main() {
     expect(find.text('销售设置'), findsNothing);
     for (final label in [
       '正常',
-      '¥120.00',
-      '¥89.00',
+      '¥120',
+      '¥89',
       '280 克（M）',
       '拉绒水洗',
       '配色、对条、防脱线',
@@ -153,8 +153,8 @@ void main() {
     expect(writes.first, writes.last);
     expect(updated?.id, 6);
     expect(updated?.promotionPrice, isNull);
-    expect(find.text('¥120.00'), findsOneWidget);
-    expect(find.text('¥89.00'), findsNothing);
+    expect(find.text('¥120'), findsOneWidget);
+    expect(find.text('¥89'), findsNothing);
     expect(find.text('销售设置'), findsOneWidget);
   });
 
@@ -190,7 +190,7 @@ void main() {
     await _tap(tester, '重新读取');
     expect(writes, hasLength(1));
     expect(reads, 2);
-    expect(find.text('¥140.00'), findsOneWidget);
+    expect(find.text('¥140'), findsOneWidget);
     expect(find.text('售完不补'), findsNothing);
   });
 }

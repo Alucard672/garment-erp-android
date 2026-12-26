@@ -147,7 +147,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('客户详情'), findsOneWidget);
     expect(find.text('未设置'), findsOneWidget);
-    expect(find.text('0.00 元/件'), findsOneWidget);
+    expect(find.text('0 元/件'), findsOneWidget);
     expect(find.text('编辑'), findsNothing);
     await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
@@ -170,10 +170,10 @@ void main() {
     expect(section, SalesSection.customerReceivables);
     expect(find.text('金额（元）'), findsOneWidget);
     expect(
-      tester.widget<Text>(find.text('¥25.00')).style!.fontSize,
+      tester.widget<Text>(find.text('¥25')).style!.fontSize,
       TabletUi.tableText,
     );
-    expect(find.text('¥7.00'), findsOneWidget);
+    expect(find.text('¥7'), findsOneWidget);
     expect(find.text('客户结余'), findsOneWidget);
     expect(find.text('待收款'), findsOneWidget);
     expect(find.text('新增客户'), findsNothing);
@@ -351,7 +351,7 @@ void main() {
       await tester.pumpAndSettle();
       if (isCustomer) {
         expect(find.text('B 类'), findsOneWidget);
-        expect(find.text('+3.00 元/件'), findsOneWidget);
+        expect(find.text('+3 元/件'), findsOneWidget);
       }
       await tester.tap(find.text('编辑').hitTestable());
       await tester.pumpAndSettle();
@@ -407,7 +407,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('未设置').last);
         await tester.pumpAndSettle();
-        expect(find.text('每件调价 0.00 元/件'), findsOneWidget);
+        expect(find.text('每件调价 0 元/件'), findsOneWidget);
         expect(find.text('新建类型'), findsNothing);
         expect(find.text('修改价格规则'), findsNothing);
         expect(find.text('000000000000000000'), findsOneWidget);

@@ -119,7 +119,7 @@ void main() {
       ('抹零', '', null, '-0.48'),
     );
     expect(special.quantities, isEmpty);
-    expect(sheet.totals['订货金额'], '¥232.12');
+    expect(sheet.totals['订货金额'], '¥232.1');
   });
 
   test('无款号与特殊项目保留各行，同一编号的不同商品身份不混合', () {

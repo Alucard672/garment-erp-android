@@ -188,15 +188,15 @@ void main() {
     );
     expect(last.quantities, isEmpty);
     expect(sheet.totals, {
-      '转入账款': '¥20.00',
-      '本单应收': '¥86.00',
-      '开单实收': '¥60.33',
-      '当前欠款': '¥10.67',
+      '转入账款': '¥20',
+      '本单应收': '¥86',
+      '开单实收': '¥60.3',
+      '当前欠款': '¥10.7',
     });
     expect(visibleContent(sheet), isNot(contains(_secret)));
     final voided = ShareSheet.fromDocument(_sale(voided: true));
     expect(voided.voided, isTrue);
-    expect(voided.totals.values.every((amount) => amount == '¥0.00'), isTrue);
+    expect(voided.totals.values.every((amount) => amount == '¥0'), isTrue);
   });
 
   test('订货、入库、采购和退货分别选用本单路径和公开明细', () {
@@ -316,7 +316,7 @@ void main() {
       expect(sheet.items, hasLength(1));
       expect(visibleContent(sheet), isNot(contains(_secret)));
     }
-    expect(sheets[0].totals, {'订货金额': '¥2.50', '约定首付': '¥2.50'});
+    expect(sheets[0].totals, {'订货金额': '¥2.5', '约定首付': '¥2.5'});
     final material = sheets[1].items.single;
     expect(
       (
@@ -330,7 +330,7 @@ void main() {
       ('M-2', '纱线', '01', '2.500 公斤', '12.3460', '30.87'),
     );
     expect(sheets[2].totals, {'入库合计': '3 件'});
-    expect(sheets[3].totals, {'退货金额': '¥11.50'});
+    expect(sheets[3].totals, {'退货金额': '¥11.5'});
     expect(sheets[4].details['销售单号'], 'XS-10');
   });
 

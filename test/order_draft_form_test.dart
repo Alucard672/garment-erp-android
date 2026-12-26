@@ -101,7 +101,7 @@ void main() {
       find.byKey(const ValueKey(('sale-payment', PaymentMethod.bankTransfer))),
       findsOneWidget,
     );
-    expect(find.byTooltip('现金 · ¥12.50'), findsOneWidget);
+    expect(find.byTooltip('现金 · ¥12.5'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -525,7 +525,7 @@ void main() {
     final days = find.widgetWithText(TextFormField, '付款周期');
     await tester.enterText(percent, '30');
     await tester.pump();
-    expect(find.text('约定首付金额　¥300.00'), findsOneWidget);
+    expect(find.text('约定首付金额　¥300'), findsOneWidget);
     await tester.enterText(percent, '');
     await tester.enterText(days, '');
     await tester.tap(find.text('确定'));
@@ -784,7 +784,7 @@ void main() {
       expect(find.byType(OrderLineRequirementsFields), findsNothing);
       await tester.tap(find.byKey(const ValueKey(('price-mode', true))));
       await tester.pumpAndSettle();
-      expect(find.text('¥16.00'), findsNWidgets(2));
+      expect(find.text('¥16'), findsNWidgets(2));
       for (final key in ['2', '下一格', '3', '完成']) {
         await tester.tap(
           find.descendant(
@@ -795,13 +795,13 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(find.text('5 件'), findsOneWidget);
-      expect(find.text('¥80.00'), findsOneWidget);
+      expect(find.text('¥80'), findsOneWidget);
       expect(find.text('门店自提'), findsOneWidget);
       await tester.tap(find.text('确认本款'));
       await tester.pumpAndSettle();
       expect(find.text('现货录款'), findsOneWidget);
       expect(find.text('已将 S02 加入草稿'), findsOneWidget);
-      expect(find.text('合计应收  ¥80.00').hitTestable(), findsOneWidget);
+      expect(find.text('合计应收  ¥80').hitTestable(), findsOneWidget);
       expect(
         tester
             .widget<TextField>(find.widgetWithText(TextField, '请输入款号'))
@@ -832,8 +832,8 @@ void main() {
         tester.renderObject<RenderTable>(entryTable).getRowBox(0).height,
         TabletUi.fieldHeight,
       );
-      expect(find.text('¥80.00'), findsNWidgets(2));
-      expect(find.text('合计应收  ¥80.00').hitTestable(), findsOneWidget);
+      expect(find.text('¥80'), findsNWidgets(2));
+      expect(find.text('合计应收  ¥80').hitTestable(), findsOneWidget);
       expect(find.text('特价 · S02'), findsNWidgets(2));
       // Selecting the same style again starts a new entry at the regular
       // customer price. The two original promotional rows stay untouched.
@@ -856,10 +856,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('2 件'), findsWidgets);
-      expect(find.text('¥40.00'), findsOneWidget);
+      expect(find.text('¥40'), findsOneWidget);
       await tester.tap(find.text('确认本款'));
       await tester.pumpAndSettle();
-      expect(find.text('合计应收  ¥120.00').hitTestable(), findsOneWidget);
+      expect(find.text('合计应收  ¥120').hitTestable(), findsOneWidget);
       expect(find.text('特价 · S02'), findsNWidgets(2));
       expect(
         tester
@@ -876,19 +876,19 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('移除'));
       await tester.pumpAndSettle();
-      expect(find.text('合计应收  ¥80.00').hitTestable(), findsOneWidget);
+      expect(find.text('合计应收  ¥80').hitTestable(), findsOneWidget);
       expect(find.text('特价 · S02'), findsNWidgets(2));
       for (final id in [4, 5]) {
         await tester.tap(find.byKey(ValueKey(('price-mode-row', id))));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey(('price-mode', false))));
         await tester.pumpAndSettle();
-        expect(find.text('成交单价  ¥20.00'), findsOneWidget);
+        expect(find.text('成交单价  ¥20'), findsOneWidget);
         await tester.tap(find.text('确认单价'));
         await tester.pumpAndSettle();
       }
       expect(find.text('特价 · S02'), findsNothing);
-      expect(find.text('¥100.00'), findsNWidgets(2));
+      expect(find.text('¥100'), findsNWidgets(2));
       for (final cell in [
         find.byKey(const ValueKey(('quantity', 4))),
         find.byKey(const ValueKey(('sku-note', 4))),
@@ -921,34 +921,34 @@ void main() {
       final quantity = find.byKey(const ValueKey(('quantity', 4)));
       await tester.enterText(quantity, '3');
       await tester.pump();
-      expect(amount('¥120.00'), findsNWidgets(2));
-      expect(find.text('合计应收  ¥120.00').hitTestable(), findsOneWidget);
-      expect(amount('¥0.00'), findsOneWidget);
+      expect(amount('¥120'), findsNWidgets(2));
+      expect(find.text('合计应收  ¥120').hitTestable(), findsOneWidget);
+      expect(amount('¥0'), findsOneWidget);
       await tester.enterText(quantity, '2');
       await tester.pump();
-      expect(amount('¥100.00'), findsNWidgets(2));
-      expect(find.text('合计应收  ¥100.00').hitTestable(), findsOneWidget);
+      expect(amount('¥100'), findsNWidgets(2));
+      expect(find.text('合计应收  ¥100').hitTestable(), findsOneWidget);
       await tester.enterText(cash, '20');
       await tester.pump();
-      expect(amount('¥20.00'), findsOneWidget);
-      expect(amount('¥80.00'), findsOneWidget);
-      expect(find.byTooltip('现金 · ¥20.00'), findsOneWidget);
+      expect(amount('¥20'), findsOneWidget);
+      expect(amount('¥80'), findsOneWidget);
+      expect(find.byTooltip('现金 · ¥20'), findsOneWidget);
       await tester.tap(find.text('微信'));
       await tester.pumpAndSettle();
       expect(cash, findsNothing);
       expect(tester.widget<TextFormField>(wechat).initialValue, '80.00');
       await tester.enterText(wechat, '10.50');
       await tester.pump();
-      expect(amount('¥30.50'), findsOneWidget);
-      expect(amount('¥69.50'), findsOneWidget);
+      expect(amount('¥30.5'), findsOneWidget);
+      expect(amount('¥69.5'), findsOneWidget);
       await tester.tap(find.text('现金'));
       await tester.pumpAndSettle();
       expect(tester.widget<TextFormField>(cash).initialValue, '20');
-      expect(find.byTooltip('微信 · ¥10.50'), findsOneWidget);
-      expect(find.byTooltip('现金 · ¥20.00'), findsOneWidget);
+      expect(find.byTooltip('微信 · ¥10.5'), findsOneWidget);
+      expect(find.byTooltip('现金 · ¥20'), findsOneWidget);
       await tester.pumpAndSettle();
-      expect(find.text('¥30.50'), findsOneWidget);
-      expect(find.text('¥69.50'), findsOneWidget);
+      expect(find.text('¥30.5'), findsOneWidget);
+      expect(find.text('¥69.5'), findsOneWidget);
       await tester.tap(find.text('更多'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('保存草稿'));
@@ -981,8 +981,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('未选客户'));
       await tester.pumpAndSettle();
-      expect(find.text('¥100.00'), findsOneWidget);
-      expect(find.text('¥30.50'), findsOneWidget);
+      expect(find.text('¥100'), findsOneWidget);
+      expect(find.text('¥30.5'), findsOneWidget);
       final storage = DraftStorage(
         1,
         serverUrl: ErpApi.configuredUrl,
@@ -1006,7 +1006,7 @@ void main() {
         '红色另装',
       );
       await tester.pumpAndSettle();
-      expect(find.text('合计应收  ¥98.00'), findsOneWidget);
+      expect(find.text('合计应收  ¥98'), findsOneWidget);
       await tester.tap(find.text('更多'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('保存草稿'));
@@ -1046,7 +1046,7 @@ void main() {
         ),
       ),
     );
-    final subtotal = find.text('9876542400000.00');
+    final subtotal = find.text('9876542400000');
     expect(subtotal, findsOneWidget);
     final paragraph = tester.renderObject<RenderParagraph>(subtotal);
     expect(
@@ -1201,7 +1201,7 @@ void main() {
       expect(find.text('现货销售单'), findsOneWidget);
 
       expect(find.text('约定交期'), findsNothing);
-      expect(find.text('客户结余 ¥15.00'), findsOneWidget);
+      expect(find.text('客户结余 ¥15'), findsOneWidget);
       // The OPPO Pad Mini reports 960dp in landscape, including the side rail.
       await tester.binding.setSurfaceSize(const Size(960, 640));
       await tester.pumpAndSettle();
@@ -1258,13 +1258,13 @@ void main() {
       await tester.tap(find.text('紧凑行高'));
       await tester.pumpAndSettle();
       checkDensity(10, TabletUi.rowHeight);
-      expect(find.text('合计应收  ¥137.00').hitTestable(), findsOneWidget);
+      expect(find.text('合计应收  ¥137').hitTestable(), findsOneWidget);
       await tester.enterText(firstQuantity, '3');
       await tester.pump();
-      expect(find.text('合计应收  ¥205.50').hitTestable(), findsOneWidget);
+      expect(find.text('合计应收  ¥205.5').hitTestable(), findsOneWidget);
       await tester.enterText(firstQuantity, '2');
       await tester.pump();
-      expect(find.text('合计应收  ¥137.00').hitTestable(), findsOneWidget);
+      expect(find.text('合计应收  ¥137').hitTestable(), findsOneWidget);
       await tester.tap(find.text('舒适行高'));
       await tester.pumpAndSettle();
       await tester.tap(firstQuantity);
@@ -1353,14 +1353,14 @@ void main() {
       await tester.tap(find.byTooltip('增加 1 元'));
       await tester.enterText(_lineNotes, '改为快递');
       await tester.pumpAndSettle();
-      expect(find.text('¥66.00'), findsWidgets);
+      expect(find.text('¥66'), findsWidgets);
       await tester.tap(find.text('确认本款'));
       await tester.pumpAndSettle();
       expect(find.text('同步修改同款要求？'), findsOneWidget);
       await tester.tap(find.text('同步修改'));
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(codeBox).controller!.text, isEmpty);
-      expect(find.text('合计应收  ¥203.00'), findsOneWidget);
+      expect(find.text('合计应收  ¥203'), findsOneWidget);
       expect(requests, isEmpty);
       await tester.tap(find.byTooltip('返回'));
       await tester.pumpAndSettle();
@@ -1811,13 +1811,13 @@ void main() {
       await tester.tap(find.byTooltip('减少 1 元'));
       await tester.pumpAndSettle();
       expect(find.text('¥75'), findsOneWidget);
-      expect(find.text('¥75.00'), findsOneWidget);
+      expect(find.text('¥75'), findsOneWidget);
       await tester.tap(find.byTooltip('返回'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('继续编辑'));
       await tester.pumpAndSettle();
       expect(find.text('¥75'), findsOneWidget);
-      expect(find.text('¥75.00'), findsOneWidget);
+      expect(find.text('¥75'), findsOneWidget);
       await tester.tap(find.text('取消本款'));
       await tester.pumpAndSettle();
       expect(find.text('6  件', findRichText: true), findsOneWidget);
@@ -2028,7 +2028,7 @@ void main() {
         find.descendant(of: grid, matching: find.text('73')),
         findsWidgets,
       );
-      expect(find.text('¥602.50'), findsOneWidget);
+      expect(find.text('¥602.5'), findsOneWidget);
       // Edit the first black L using its own controls. Price, notes and
       // measurements must stay independent of the newly added black L.
       await tester.tap(find.byKey(const ValueKey(('price-mode-row', 10))));
@@ -2038,7 +2038,7 @@ void main() {
       await tester.enterText(lineUnit, '74');
       await tester.tap(find.byTooltip('减少 1 元'));
       await tester.pumpAndSettle();
-      expect(find.text('成交单价  ¥76.50'), findsOneWidget);
+      expect(find.text('成交单价  ¥76.5'), findsOneWidget);
       await tester.tap(find.text('确认单价'));
       await tester.pumpAndSettle();
       final requirementButton = find.byTooltip('本款要求').at(1);
@@ -2068,7 +2068,7 @@ void main() {
       );
       expect(find.text('9  件', findRichText: true), findsOneWidget);
       expect(find.text('预计金额'), findsOneWidget);
-      expect(find.text('¥600.50'), findsOneWidget);
+      expect(find.text('¥600.5'), findsOneWidget);
       final remove = find.byTooltip('第 2 行操作');
       await tester.ensureVisible(remove);
       await tester.tap(remove);
@@ -2090,7 +2090,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('微信').last);
       await tester.pumpAndSettle();
-      expect(find.text('¥500.30'), findsOneWidget);
+      expect(find.text('¥500.3'), findsOneWidget);
       await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
       expect(requests, hasLength(1));

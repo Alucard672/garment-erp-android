@@ -127,7 +127,7 @@ void main() {
       greaterThan(tester.getTopLeft(info).dy),
     );
     expect(find.text('新店名'), findsOneWidget);
-    expect(find.text('每件调价 +3.25 元/件'), findsOneWidget);
+    expect(find.text('每件调价 +3.3 元/件'), findsOneWidget);
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     expect(patches, [
@@ -194,7 +194,7 @@ void main() {
     expect(find.text('3.25'), findsOneWidget);
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
-    expect(find.text('每件调价 +3.25 元/件'), findsOneWidget);
+    expect(find.text('每件调价 +3.3 元/件'), findsOneWidget);
     expect(patches, isEmpty);
     expect(tester.takeException(), isNull);
   });

@@ -443,16 +443,16 @@ void main() {
 
   testWidgets('按单发货输入现金后直接显示实收和欠款，切换方式不丢手输金额', (tester) async {
     await _openBasket(tester, setup: (_) async {}, size: const Size(960, 640));
-    expect(find.text('本单应收  ¥25.00'), findsOneWidget);
-    expect(find.text('合计实收  ¥0.00'), findsOneWidget);
-    expect(find.text('本单欠款  ¥25.00'), findsOneWidget);
+    expect(find.text('本单应收  ¥25'), findsOneWidget);
+    expect(find.text('合计实收  ¥0'), findsOneWidget);
+    expect(find.text('本单欠款  ¥25'), findsOneWidget);
     final quantity = find.byKey(const ValueKey(('ship-quantity', 10)));
     await tester.enterText(quantity, '1');
     await tester.pump();
-    expect(find.text('本单应收  ¥12.50'), findsOneWidget);
+    expect(find.text('本单应收  ¥12.5'), findsOneWidget);
     await tester.enterText(quantity, '2');
     await tester.pump();
-    expect(find.text('本单应收  ¥25.00'), findsOneWidget);
+    expect(find.text('本单应收  ¥25'), findsOneWidget);
     await tester.tap(find.text('完成'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('现金'));
@@ -460,11 +460,11 @@ void main() {
     final paid = find.widgetWithText(TextFormField, '实收（元）');
     await tester.enterText(paid, '12.50');
     await tester.pump();
-    expect(find.text('合计实收  ¥12.50'), findsOneWidget);
-    expect(find.text('本单欠款  ¥12.50'), findsOneWidget);
+    expect(find.text('合计实收  ¥12.5'), findsOneWidget);
+    expect(find.text('本单欠款  ¥12.5'), findsOneWidget);
     await tester.tap(find.text('刷卡'));
     await tester.pumpAndSettle();
-    expect(find.text('合计实收  ¥12.50'), findsOneWidget);
+    expect(find.text('合计实收  ¥12.5'), findsOneWidget);
     expect(
       tester
           .widget<EditableText>(
@@ -476,8 +476,8 @@ void main() {
     );
     await tester.enterText(paid, '10');
     await tester.pump();
-    expect(find.text('合计实收  ¥10.00'), findsOneWidget);
-    expect(find.text('本单欠款  ¥15.00'), findsOneWidget);
+    expect(find.text('合计实收  ¥10'), findsOneWidget);
+    expect(find.text('本单欠款  ¥15'), findsOneWidget);
     addTearDown(tester.view.resetViewInsets);
     tester.view.viewInsets = FakeViewPadding(
       bottom: 260 * tester.view.devicePixelRatio,
@@ -485,8 +485,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(paid, '9.25');
     await tester.pumpAndSettle();
-    expect(find.text('合计实收  ¥9.25').hitTestable(), findsOneWidget);
-    expect(find.text('本单欠款  ¥15.75').hitTestable(), findsOneWidget);
+    expect(find.text('合计实收  ¥9.3').hitTestable(), findsOneWidget);
+    expect(find.text('本单欠款  ¥15.8').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -543,10 +543,10 @@ void main() {
     expect(pad, findsNothing);
     expect(find.text('本次实发 3 件 · 发后待发 7 件'), findsOneWidget);
     expect(find.text('发货后本单配货还剩 2 件'), findsOneWidget);
-    expect(find.text('本单欠款  ¥10.50'), findsOneWidget);
+    expect(find.text('本单欠款  ¥10.5'), findsOneWidget);
     await tester.tap(find.text('确认发货'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('实收（微信）　¥200.00'), findsOneWidget);
+    expect(find.textContaining('实收（微信）　¥200'), findsOneWidget);
     await tester.tap(find.text('返回修改'));
     await tester.pumpAndSettle();
     expect(result.posted, isEmpty);
@@ -575,8 +575,8 @@ void main() {
       secondDeposit: '3.05',
       size: const Size(960, 640),
     );
-    expect(find.textContaining('定金抵扣 ¥28.05'), findsOneWidget);
-    expect(find.text('¥40.45'), findsAtLeastNWidgets(1));
+    expect(find.textContaining('定金抵扣 ¥28.1'), findsOneWidget);
+    expect(find.text('¥40.5'), findsAtLeastNWidgets(1));
     await tester.tap(find.text('现金'));
     await tester.pumpAndSettle();
     final cash = find.widgetWithText(TextFormField, '实收（元）');
@@ -585,13 +585,13 @@ void main() {
     expect(find.text('实收不能超过本单应收。'), findsOneWidget);
     await tester.enterText(cash, '20.20');
     await tester.pumpAndSettle();
-    expect(find.text('本单欠款  ¥20.25'), findsOneWidget);
+    expect(find.text('本单欠款  ¥20.3'), findsOneWidget);
     await tester.tap(find.text('收齐余款'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('确认发货'));
     await tester.pumpAndSettle();
-    expect(find.text('定金抵扣　¥28.05'), findsOneWidget);
-    expect(find.text('本单应收　¥40.45'), findsOneWidget);
+    expect(find.text('定金抵扣　¥28.1'), findsOneWidget);
+    expect(find.text('本单应收　¥40.5'), findsOneWidget);
     await tester.tap(
       find.descendant(of: find.byType(td.TDialog), matching: find.text('确认发货')),
     );
@@ -607,8 +607,8 @@ void main() {
       firstDeposit: '33.00',
       size: const Size(960, 640),
     );
-    expect(find.textContaining('定金抵扣 ¥25.00'), findsOneWidget);
-    expect(find.text('本单应收  ¥0.00'), findsOneWidget);
+    expect(find.textContaining('定金抵扣 ¥25'), findsOneWidget);
+    expect(find.text('本单应收  ¥0'), findsOneWidget);
     await tester.tap(find.text('确认发货'));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -630,7 +630,7 @@ void main() {
     expect(find.text('合并发货'), findsOneWidget);
     expect(find.text('DH-1').hitTestable(), findsOneWidget);
     expect(find.text('DH-2').hitTestable(), findsOneWidget);
-    expect(find.text('¥68.50'), findsAtLeastNWidgets(1));
+    expect(find.text('¥68.5'), findsAtLeastNWidgets(1));
     await tester.tap(find.byKey(const ValueKey(('ship-quantity', 20))));
     await tester.pumpAndSettle();
     for (final key in ['2', '完成']) {
@@ -644,7 +644,7 @@ void main() {
       );
       await tester.pumpAndSettle();
     }
-    expect(find.text('¥54.00'), findsAtLeastNWidgets(1));
+    expect(find.text('¥54'), findsAtLeastNWidgets(1));
     await tester.tap(find.text('现金'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextFormField, '实收（元）'), '40');

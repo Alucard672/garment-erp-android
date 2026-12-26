@@ -196,7 +196,7 @@ void main() {
     expect(find.text('请选择付款方式。'), findsOneWidget);
     await tester.tap(find.text('微信'));
     await tester.pumpAndSettle();
-    expect(find.text('¥29.60'), findsOneWidget);
+    expect(find.text('¥29.6'), findsOneWidget);
     await tester.tap(find.text('确认入库'));
     await tester.pumpAndSettle();
     expect(submitted?['supplier_id'], 4);

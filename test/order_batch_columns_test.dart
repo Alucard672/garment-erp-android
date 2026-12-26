@@ -109,14 +109,14 @@ void main() {
         '张三',
         '11',
         '22',
-        '¥3960.00',
-        '¥300.00',
+        '¥3960',
+        '¥300',
       ]) {
         expect(find.text(label), findsNWidgets(2));
       }
       expect(find.text('分款交期'), findsOneWidget);
       void checkCosts() {
-        for (final text in ['成本', '利润', '¥4180.00', '¥-220.00']) {
+        for (final text in ['成本', '利润', '¥4180', '¥-220']) {
           expect(
             find.text(text),
             allowed == true ? findsOneWidget : findsNothing,
@@ -147,7 +147,7 @@ void main() {
       }
       expect(tester.getCenter(find.text('业务员')).dx, lessThan(before));
       expect(
-        find.text(allowed == true ? '¥-220.00' : '¥300.00').first.hitTestable(),
+        find.text(allowed == true ? '¥-220' : '¥300').first.hitTestable(),
         findsOneWidget,
       );
       await tester.tap(find.text('全部列'));

@@ -214,7 +214,7 @@ void main() {
     final nameStyle = DefaultTextStyle.of(
       tester.element(find.text('员工甲')),
     ).style;
-    final priceStyle = tester.widget<Text>(find.text('¥12.00')).style!;
+    final priceStyle = tester.widget<Text>(find.text('¥12')).style!;
     expect(nameStyle.fontSize, priceStyle.fontSize);
     expect(nameStyle.height, priceStyle.height);
     expect(nameStyle.fontFeatures, priceStyle.fontFeatures);

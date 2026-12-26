@@ -285,7 +285,7 @@ void main() {
         customerAdjustment: '-3.00',
         manualAdjustment: '1.00',
       ),
-      '标价 ¥80.00 · 客户约定价 ¥78.00 · 调价 +1.00',
+      '标价 ¥80 · 客户约定价 ¥78 · 调价 +1.00',
     );
     expect(
       pricingSnapshotLabel(
@@ -296,7 +296,7 @@ void main() {
         enteredPrice: '100.00',
         manualAdjustment: '1.00',
       ),
-      '特价 ¥76.00 · 原客户价 ¥82.00 · 手输单价 ¥100.00 · 调价 +1.00',
+      '特价 ¥76 · 原客户价 ¥82 · 手输单价 ¥100 · 调价 +1.00',
     );
   });
 }

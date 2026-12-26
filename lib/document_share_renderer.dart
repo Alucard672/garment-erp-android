@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'display_decimal.dart';
 import 'document_share_data.dart';
 import 'generated/api_schema.dart';
 import 'sales_theme.dart';
@@ -283,7 +284,7 @@ List<_MeasurementPage> _paginateMeasurements(ShareSheet sheet) {
 }
 
 String _visible(String value) => value.isEmpty ? '—' : value;
-String _money(String value) => value == '—' ? value : '¥$value';
+String _money(String value) => value == '—' ? value : '¥${displayDecimal(value)}';
 
 class _SheetPainter {
   const _SheetPainter(this.canvas);

@@ -1,10 +1,11 @@
 import 'dart:convert';
 
+import 'display_decimal.dart';
 import 'generated/api_schema.dart';
 import 'sales_amount.dart';
 
 String _day(String value) => value.split('T').first;
-String _currency(String? amount) => amount == null ? '—' : '¥$amount';
+String _currency(String? amount) => amount == null ? '—' : '¥${displayDecimal(amount)}';
 
 String customerDocumentLabel(String? code, String name) =>
     code == null || code.isEmpty ? name : '$code $name';
@@ -161,7 +162,7 @@ ShareItem _material(PurchaseLineRead line) {
     subtitle: material.isNotEmpty && material != line.item ? line.item : '',
     styleId: line.garmentStyleId,
     styleCode: style,
-    quantityText: '${line.quantity} ${line.unit}'.trim(),
+    quantityText: '${displayDecimal(line.quantity)} ${line.unit}'.trim(),
     unitPrice: line.unitPrice,
     subtotal: line.subtotal ?? '—',
     details: {

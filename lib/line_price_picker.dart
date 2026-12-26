@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'display_decimal.dart';
 import 'customer_pricing.dart';
 import 'draft.dart';
 import 'generated/api_schema.dart';
@@ -130,12 +131,12 @@ class _LinePricePickerState extends State<_LinePricePicker> {
             spacing: 12,
             children: [
               if (hasAgreement)
-                Text('${recorded ? '原单' : ''}客户约定价 ¥$agreed')
+                Text('${recorded ? '原单' : ''}客户约定价 ¥${displayDecimal(agreed)}')
               else ...[
                 Text(
                   '${recorded ? '原单' : ''}客户类型调价  ${customerPriceRuleAmount(draft.customerAdjustment(widget.lineKey))}',
                 ),
-                if (base != null) Text('客户价 ¥$base'),
+                if (base != null) Text('客户价 ¥${displayDecimal(base)}'),
               ],
             ],
           ),

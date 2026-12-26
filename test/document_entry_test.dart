@@ -706,7 +706,7 @@ void main() {
       expect(tester.takeException(), isNull);
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
-      expect(find.text('每件调价 0.00 元/件'), findsOneWidget);
+      expect(find.text('每件调价 0 元/件'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField).at(0), 'C01');
       await tester.enterText(find.byType(TextFormField).at(1), 'Sample');
       Finder field(String label) =>
@@ -730,14 +730,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(ruleKeys, hasLength(2));
       expect(ruleKeys.first, ruleKeys.last);
-      expect(find.text('每件调价 +3.00 元/件'), findsOneWidget);
+      expect(find.text('每件调价 +3 元/件'), findsOneWidget);
       expect(
         tester.getCenter(find.text('客户类型')).dy,
         closeTo(tester.getCenter(find.text('客户编号')).dy, 1),
       );
       expect(
         tester.getCenter(find.text('修改价格规则')).dy,
-        closeTo(tester.getCenter(find.text('每件调价 +3.00 元/件')).dy, 1),
+        closeTo(tester.getCenter(find.text('每件调价 +3 元/件')).dy, 1),
       );
       expect(
         tester.getCenter(find.text('样衣地址')).dy,
@@ -755,7 +755,7 @@ void main() {
       expect(find.text('-2.25'), findsOneWidget);
       await tester.tap(find.text('保存规则').last);
       await tester.pumpAndSettle();
-      expect(find.text('每件调价 -2.25 元/件'), findsOneWidget);
+      expect(find.text('每件调价 -2.3 元/件'), findsOneWidget);
       await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
       expect(find.text('重试提交'), findsOneWidget);
@@ -894,14 +894,14 @@ void main() {
       expect(find.text('1  行', findRichText: true), findsOneWidget);
       expect(find.text('退货合计'), findsOneWidget);
       expect(find.text('3  件', findRichText: true), findsOneWidget);
-      expect(find.text('¥37.50'), findsOneWidget);
+      expect(find.text('¥37.5'), findsOneWidget);
       final price = find.byWidgetPredicate(
         (w) => w is TextField && w.decoration?.hintText == '退货单价',
       );
       await tester.enterText(price, '10.01');
       await tester.pump();
       expect(find.text('30.03'), findsOneWidget);
-      expect(find.text('¥30.03'), findsOneWidget);
+      expect(find.text('¥30'), findsOneWidget);
       await tap('保存');
       await tap('重试提交');
       expect(attempts, hasLength(2));

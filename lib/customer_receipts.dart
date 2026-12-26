@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:tdesign_flutter/tdesign_flutter.dart' as td;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'display_decimal.dart';
 import 'api.dart';
 import 'customer_archive_page.dart';
 import 'design_system/components/entry_feedback.dart';
@@ -250,7 +251,7 @@ class _CustomerReceiptState extends State<_CustomerReceipt> {
       await _preferences.remove(_key);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('收款单 ${receipt.code} 已核销 ¥${receipt.amount}。')),
+        SnackBar(content: Text('收款单 ${receipt.code} 已核销 ¥${displayDecimal(receipt.amount)}。')),
       );
       _finish();
     } catch (error) {

@@ -360,7 +360,7 @@ void main() {
       ),
     );
     expect(find.text('单价（元）'), findsOneWidget);
-    expect(find.text('103.00'), findsWidgets);
+    expect(find.text('103'), findsWidgets);
     expect(find.byTooltip('调整单价'), findsNothing);
     expect(draft.saleItems.single.expectedUnitPrice, '103.00');
     expect(draft.saleItems.single.unitPriceAdjustment, isNull);
@@ -374,7 +374,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('100.00'), findsWidgets);
+    expect(find.text('100'), findsWidgets);
     expect(draft.saleItems.single.expectedUnitPrice, '100.00');
   });
 }

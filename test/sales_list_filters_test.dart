@@ -496,7 +496,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(requests.single.path, ApiPath.salesReturnsList);
-    for (final label in ['退货金额 / 件数', '退货 3 件', '¥30.00', '张三', '开退货单']) {
+    for (final label in ['退货金额 / 件数', '退货 3 件', '¥30', '张三', '开退货单']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(find.text('已保存'), findsNWidgets(2));
@@ -732,7 +732,7 @@ void main() {
     for (final mode in ['批次查询', '明细查询']) {
       await tester.tap(find.text(mode));
       await tester.pumpAndSettle();
-      for (final value in ['2026-11-23', 'XS-000006', '¥1234.50']) {
+      for (final value in ['2026-11-23', 'XS-000006', '¥1234.5']) {
         final texts = find.descendant(
           of: find.byType(Table),
           matching: find.text(value),

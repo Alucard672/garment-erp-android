@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'display_decimal.dart';
 import 'document_share_data.dart' show sharedOrderMeasurements;
 import 'generated/api_schema.dart';
 import 'label_requirement.dart';
@@ -46,14 +47,7 @@ typedef _Table = ({
 String _value(String? value) =>
     value == null || value.trim().isEmpty ? '—' : value.trim();
 
-String _decimal(String? value) {
-  final formatted = _value(value);
-  return formatted.contains('.')
-      ? formatted
-            .replaceFirst(RegExp(r'0+$'), '')
-            .replaceFirst(RegExp(r'\.$'), '')
-      : formatted;
-}
+String _decimal(String? value) => displayDecimal(_value(value));
 
 String _day(String timestamp) {
   final date = DateTime.tryParse(timestamp);
@@ -276,7 +270,9 @@ class OrderProductionSheet {
           for (final (index, row) in table.rows.indexed)
             [
               for (final col in columns)
-                _value(values[index][col] ?? row.values[col]),
+                table.editableColumns.contains(col)
+                    ? _decimal(values[index][col] ?? row.values[col])
+                    : _value(values[index][col] ?? row.values[col]),
             ],
         ],
         revised: [

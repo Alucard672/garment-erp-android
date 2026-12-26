@@ -37,10 +37,10 @@ void main() {
       ],
     });
     expect(purchaseReceiptStatus(summary), '部分入库');
-    expect(purchaseQuantities(summary, (u) => u.quantity), '8.750 米 / 3.000 件');
+    expect(purchaseQuantities(summary, (u) => u.quantity), '8.8 米 / 3 件');
     expect(
       purchaseQuantities(summary, (u) => u.pendingQuantity),
-      '0.100 米 / 0.000 件',
+      '0.1 米 / 0 件',
     );
 
     final older = PurchaseOrderRead.fromJson({
@@ -58,7 +58,7 @@ void main() {
       ],
     });
     expect(purchaseReceiptStatus(older), '待入库');
-    expect(purchaseQuantities(older, (u) => u.quantity), '8.750 米');
+    expect(purchaseQuantities(older, (u) => u.quantity), '8.8 米');
     expect(purchaseQuantities(older, (u) => u.pendingQuantity), isNull);
   });
   const cases = [

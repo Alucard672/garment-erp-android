@@ -111,16 +111,16 @@ void main() {
   testWidgets('直接开单显示客户约定价，主动选特价时叠加客户类型调价', (tester) async {
     await _open(tester, agreedPrice: '78.00');
     expect(find.text('默认单价'), findsOneWidget);
-    expect(find.text('客户约定价 ¥78.00'), findsOneWidget);
-    expect(find.text('约定价  ¥78.00'), findsOneWidget);
+    expect(find.text('客户约定价 ¥78'), findsOneWidget);
+    expect(find.text('约定价  ¥78'), findsOneWidget);
     expect(find.text('加价 ¥3'), findsNothing);
     await _press(tester, '2');
-    expect(find.text('¥156.00'), findsWidgets);
+    expect(find.text('¥156'), findsWidgets);
     await tester.tap(find.byKey(const ValueKey(('price-mode', true))));
     await tester.pumpAndSettle();
     final tag = find.text('加价 ¥3');
     expect(tester.widget<Text>(tag).style?.color, salesOutgoingInk);
-    expect(find.text('客户价 ¥101.25'), findsOneWidget);
+    expect(find.text('客户价 ¥101.3'), findsOneWidget);
   });
   testWidgets('现货按款号查到精确匹配，连续开单保留数量和备注，特价叠加客户与手调且只能确认一次', (tester) async {
     var count = 0;
@@ -150,7 +150,7 @@ void main() {
     expect(find.byType(OrderLineRequirementsFields), findsNothing);
     expect(find.byType(OrderStyleTypeField), findsNothing);
     expect(find.textContaining('售完不补'), findsOneWidget);
-    expect(find.text('客户价 ¥131.00'), findsOneWidget);
+    expect(find.text('客户价 ¥131'), findsOneWidget);
     expect(find.text('加价 ¥3'), findsOneWidget);
     expect(find.textContaining('客户类型调价'), findsNothing);
     expect(_field(12), findsOneWidget);
@@ -179,11 +179,11 @@ void main() {
       '-2.00',
     );
     await tester.pumpAndSettle();
-    expect(find.text('¥99.25'), findsOneWidget);
-    expect(find.text('¥496.25'), findsOneWidget);
+    expect(find.text('¥99.3'), findsOneWidget);
+    expect(find.text('¥496.3'), findsOneWidget);
     await _press(tester, '完成');
-    expect(find.text('¥198.50'), findsOneWidget);
-    expect(find.text('¥297.75'), findsOneWidget);
+    expect(find.text('¥198.5'), findsOneWidget);
+    expect(find.text('¥297.8'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('direct-style-notes')),
       ' 分色包装 ',
@@ -205,18 +205,18 @@ void main() {
           ? (regular: '120.50', promotion: '98.25', adjustment: '-1.25')
           : (regular: '128.00', promotion: '98.25', adjustment: '3.00'),
     );
-    expect(find.text('客户价 ¥119.25'), findsOneWidget);
-    expect(find.text('优惠 ¥1.25'), findsOneWidget);
+    expect(find.text('客户价 ¥119.3'), findsOneWidget);
+    expect(find.text('优惠 ¥1.3'), findsOneWidget);
     await _press(tester, '2');
     await _press(tester, '下一格');
     await _press(tester, '1');
-    expect(find.text('客户价 ¥131.00'), findsOneWidget);
-    expect(find.text('优惠 ¥1.25'), findsNothing);
+    expect(find.text('客户价 ¥131'), findsOneWidget);
+    expect(find.text('优惠 ¥1.3'), findsNothing);
     expect(find.text('加价 ¥3'), findsOneWidget);
-    expect(find.text('¥369.50'), findsOneWidget);
+    expect(find.text('¥369.5'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey(('price-mode', true))));
     await tester.pumpAndSettle();
-    expect(find.text('¥295.25'), findsOneWidget);
+    expect(find.text('¥295.3'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
